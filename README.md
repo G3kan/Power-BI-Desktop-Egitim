@@ -3,6 +3,8 @@
 Yalnızca **Microsoft Power BI Desktop** kullanılarak sıfırdan ileri seviyeye uzanan, %100 uygulamalı, bağımsız HTML ve **GitHub Pages** uyumlu Türkçe veri analizi eğitim platformu.
 
 > **Kesin Kapsam:** Bu eğitim yalnızca **Microsoft Power BI Desktop** masaüstü uygulamasını kapsar. Power BI Service, Microsoft Fabric, online workspace ve bulut dağıtımı kapsam dışındadır.
+>
+> https://g3kan.github.io/Power-BI-Desktop-Egitim/ adresinden arayüze erişebilirsiniz
 
 ---
 
