@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 17: Veri Modeli ve Rapor Kalite Kontrolü | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="17">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 5 • Kalite, Performans &amp; Bitirme</span>
+            <span class="badge badge-info">Modül 17 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 55 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 16</span>
+          </div>
+          <h1>Modül 17: Veri Modeli ve Rapor Kalite Kontrolü</h1>
+          <p class="hero-lead">Bir raporu yönetime teslim etmeden önce uygulanması gereken <strong>10 maddelik kurumsal kalite kontrol (QA) protokolünü</strong>, her kontrolün beklenen sonucunu, başarısızlıkta aksiyon planını ve DAX Query View ile tek tıkta sayısal mutabakatı öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li>Eksik değer oranı, duplicate oranı, anahtar benzersizliği, Referential Integrity, veri tipi, tarih ve sayısal sınır denetimlerini sistematik olarak yürütebileceksiniz.</li>
+            <li>Power BI model toplamlarını ham/temiz kaynak CSV verileriyle <strong>kuruşu kuruşuna mutabakat (Reconciliation)</strong> sürecinden geçirebileceksiniz.</li>
+            <li><strong>DAX Query View</strong> içinde tek bir <code>EVALUATE</code> denetim betiğiyle tüm KPI’ları ve <code>(Blank)</code> referans sızıntılarını saniyeler içinde doğrulayabileceksiniz.</li>
+            <li>Görseller arası çapraz tutarlılık (KPI kartı = Matris toplamı = Kategori/Bölge/Segment toplamları) testini uygulayabilecek ve her başarısızlık için doğru düzeltme aksiyonunu başlatabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş: 10 Maddelik Kurumsal Kalite Kontrol (QA) Çerçevesi</h2></div>
+          <p>İş zekâsında <strong>güven bir kez kaybedilirse geri kazanılması aylar sürer</strong>. Yönetici toplantısında tek bir kartta <code>(Blank)</code> görünmesi, bir bölgenin 2 kat sayılması veya kâr marjının kaynak muhasebe raporuyla ₺1 bile şaşması tüm dashboard’a olan güveni sarsar. Bu yüzden her Power BI Desktop teslimi öncesi 4 katmanlı QA denetimi şarttır:</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart LR
+    Q1["1. Kaynak &amp; ETL QA\n(Eksik, Duplicate, PK,\nTip, Tarih, Sınır)"] --> Q2["2. Model QA\n(Referential Integrity,\n1:* Single, Blank=0)"]
+    Q2 --> Q3["3. DAX &amp; Mutabakat QA\n(DAX Query View vs.\nKaynak CSV Toplamları)"]
+    Q3 --> Q4["4. Görsel Çapraz QA\n(Kart = Matris = Grafik\n&amp; Filtre Testleri)"]
+            </div>
+            <p class="diagram-caption">Şekil 17.1 – 4 katmanlı Power BI Desktop Kalite Kontrol (QA) yaşam döngüsü.</p>
+          </div>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? (10 KONTROL MATRİSİ) -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>10 Zorunlu Kalite Kontrolü: Beklenen Sonuç ve Başarısızlıkta Aksiyon Planı</h2></div>
+          <p>Aşağıdaki 10 kontrolün tamamı projenizde geçmeden rapor “tamamlandı” kabul edilmez:</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>#</th><th>Kontrol Başlığı</th><th>Nasıl Ölçülür?</th><th>Beklenen Sonuç (Geçer Kriteri)</th><th>Başarısızlık Durumunda Yapılacak İşlem</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1</strong></td>
+                  <td><strong>Eksik Değer Oranı</strong></td>
+                  <td>Power Query <em>Column Quality (Entire data set)</em></td>
+                  <td class="cell-fixed">Zorunlu tüm alanlarda <strong>%0 Empty</strong> (yalnızca isteğe bağlı <code>DimCustomers[Email]</code> %0,2 = 1 kayıt boş olabilir).</td>
+                  <td>Gruplama sütunlarına (<code>City, OrderStatus</code>) <code>"Bilinmiyor"</code> ata; parasal/miktar eksiklerini aritmetikle doğrula veya karantinaya al.</td>
+                </tr>
+                <tr>
+                  <td><strong>2</strong></td>
+                  <td><strong>Duplicate Oranı</strong></td>
+                  <td>Power Query <em>Keep Duplicates</em> / <code>COUNTROWS</code> vs <code>DISTINCTCOUNT</code></td>
+                  <td class="cell-fixed">Tüm temiz model tablolarında <strong>%0 Duplicate</strong> (<code>C0006</code> ve <code>OD000101</code> tekilleştirilmiş).</td>
+                  <td>Anahtar sütunlara <code>Text.Trim + Text.Upper</code> uygulayıp <code>Table.Distinct</code> ekle; kaynak ekibe kök neden bildir.</td>
+                </tr>
+                <tr>
+                  <td><strong>3</strong></td>
+                  <td><strong>Anahtar Benzersizliği (PK)</strong></td>
+                  <td><em>Column Distribution</em>: <code>Distinct == Unique == RowCount</code></td>
+                  <td class="cell-fixed"><code>DimRegions(8)</code>, <code>DimProducts(26)</code>, <code>DimCustomers(500)</code>, <code>DimCalendar(731)</code>, <code>FactSales(9.554)</code> %100 benzersiz.</td>
+                  <td>Benzersiz olmayan anahtarı temizlemeden <code>1:*</code> ilişki kurma; kopyaları denetim günlüğüne yazıp tekilleştir.</td>
+                </tr>
+                <tr>
+                  <td><strong>4</strong></td>
+                  <td><strong>Referential Integrity</strong></td>
+                  <td>Power Query <em>Left Anti Join</em> + DAX <code>ISBLANK(RELATED(...))</code></td>
+                  <td class="cell-fixed"><strong>0 yetim FK</strong> (<code>C9999</code>, <code>P999</code> karantinada); görsellerde <strong>0 adet <code>(Blank)</code></strong> satırı.</td>
+                  <td>Left Anti Join ile yetim kayıtları tespit et; iş kuralına göre karantinaya ayır veya <code>"Bilinmeyen"</code> boyut kaydı ekle.</td>
+                </tr>
+                <tr>
+                  <td><strong>5</strong></td>
+                  <td><strong>Veri Tipi Uyumluluğu</strong></td>
+                  <td>Model View &amp; <code>INFO.VIEW.COLUMNS()</code></td>
+                  <td class="cell-fixed">İlişki uçlarında tipler %100 eşleşir (<code>Text↔Text</code>, <code>Date↔Date</code>); parasal alanlar <code>Fixed Decimal/Decimal</code>, <code>Quantity</code> tam sayı.</td>
+                  <td>Power Query’de <code>Using Locale ("en-US")</code> ile düzelt; <code>Date/Time</code> kalmış tarihleri saf <code>Date</code> yap.</td>
+                </tr>
+                <tr>
+                  <td><strong>6</strong></td>
+                  <td><strong>Tarih Tutarlılığı</strong></td>
+                  <td><code>MIN/MAX(Date)</code> + <code>COUNTROWS(DimCalendar)</code></td>
+                  <td class="cell-fixed"><code>DimCalendar</code> tam <strong>731 kesintisiz gün</strong> (<code>2024-01-01</code>–<code>2025-12-31</code>); <code>FactSales[OrderDate]</code> <code>2024-01-01</code>–<code>2025-12-16</code> arası, <code>0</code> geçersiz tarih.</td>
+                  <td><code>31/31/2024</code> gibi imkânsız tarihleri karantinaya al; takvimde eksik gün varsa <code>CALENDAR</code> / <code>calendar.csv</code> ile tamamla.</td>
+                </tr>
+                <tr>
+                  <td><strong>7</strong></td>
+                  <td><strong>Negatif / Anlamsız Değerler</strong></td>
+                  <td>Column Profile Min/Max + DAX sınır kontrolü</td>
+                  <td class="cell-fixed"><code>Quantity &gt;= 1</code> (1–4), <code>0 &lt;= DiscountRate &lt;= 0.20</code>, <code>0 &lt; UnitCost &lt; UnitPrice</code>, <code>|LineTotal - hesap| &lt;= 0.01</code>.</td>
+                  <td>Negatif miktar iade ise işaret/durum kuralını netleştir; <code>UnitCost &gt;= UnitPrice</code> veya <code>&gt;1</code> indirim anomalilerini karantinaya al.</td>
+                </tr>
+                <tr>
+                  <td><strong>8</strong></td>
+                  <td><strong>Kaynak Veri Mutabakatı</strong></td>
+                  <td>Power BI KPI vs. <code>data/clean/*.csv</code> / <code>golden_kpis.json</code></td>
+                  <td class="cell-fixed">Satış: <code>99.070.384,59 TL</code>, Maliyet: <code>64.314.007,11 TL</code>, Adet: <code>23.879</code>, Sipariş: <code>3.198</code> — <strong>0,00 TL fark</strong>!</td>
+                  <td>Fark varsa önce Power Query <code>Remove Errors</code>/filtre adımlarını, ardından <code>Using Locale</code> ve <code>Inner Join</code> satır kayıplarını incele.</td>
+                </tr>
+                <tr>
+                  <td><strong>9</strong></td>
+                  <td><strong>DAX Ölçü Doğrulaması</strong></td>
+                  <td><strong>DAX Query View</strong> (<code>EVALUATE</code>) ile bağımsız formül testi</td>
+                  <td class="cell-fixed"><code>Brüt Kâr = 34.756.377,48 TL</code>, <code>Kâr Marjı = %35,08</code>, <code>Tamamlanan = 76.692.814,56 TL</code>, <code>Aralık Adil YoY = +%28,60</code>.</td>
+                  <td>Filter Context/<code>CALCULATE</code> çakışmasını ve <code>DIVIDE</code> pay/paydasını adım adım <code>VAR</code> ile parçalayarak hata ayıkla.</td>
+                </tr>
+                <tr>
+                  <td><strong>10</strong></td>
+                  <td><strong>Görsel Çapraz Kontrolü</strong></td>
+                  <td>Sayfadaki tüm grafiklerin toplamlarını kıyaslama</td>
+                  <td class="cell-fixed">KPI Kartı = Kategori Toplamı = Bölge Toplamı = Segment Toplamı = 24 Ay Toplamı (<code>99.070.384,59 TL</code>).</td>
+                  <td>Fark çıkarsa ilgili görselin üzerindeki gizli <em>Visual-level</em> filtresini (huni ikonu) veya <em>Edit interactions</em> ayarını kontrol et.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Rapor yayına çıkmadan 1 saat önce 10. kontrolü (Görsel Çapraz Kontrol) yapıyorsunuz: Ana KPI kartı <strong><code>99.070.384,59 TL</code></strong> gösterirken, <em>En Çok Satan Ürünler</em> grafiğinin altındaki küçük özet kart <strong><code>33.875.244,86 TL</code></strong> gösteriyor. Hemen huni ikonuna bakınca <code>Top 5</code> görsel filtresinin kopyalanmış karta da taşındığını fark ediyorsunuz! Başka bir kontrolde <em>Müşteri Sayısı</em> kartının <code>Tamamlandı</code> seçiliyken <code>500</code> yerine <code>499</code> düşmesinin nedenini (1 müşterinin tamamlanmış siparişi olmaması) önceden doğrulayıp toplantı notuna ekliyorsunuz. Sıfır sürpriz!</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama (DAX Query View QA)</h2></div>
+          <ol class="steps-list">
+            <li><strong>DAX Query View’ı Açın:</strong> Sol menüden en alttaki <strong>DAX query view</strong> simgesine tıklayın ve yeni bir sorgu sekmesi açın (<code>QA_Mutabakat</code>).</li>
+            <li><strong>Tek Tıkla 10’lu Denetim Betiğini Çalıştırın:</strong> Bölüm 7’deki <code>EVALUATE</code> denetim paketini yapıştırıp <strong>Run (F5)</strong> basın.</li>
+            <li><strong>Referential Integrity ve Sınır Sonuçlarını Okuyun:</strong> <code>Yetim_Urun_Satiri</code>, <code>Yetim_Musteri_Satiri</code>, <code>Yetim_Bolge_Satiri</code>, <code>Yetim_Tarih_Satiri</code>, <code>Negatif_Miktar</code> ve <code>Bozuk_LineTotal</code> sütunlarının tamamının <strong><code>0</code></strong> döndüğünü doğrulayın!</li>
+            <li><strong>Altın Referans Mutabakatı:</strong> Dönen <code>Toplam Satış</code>, <code>Brüt Kâr</code>, <code>Kâr Marjı %</code>, <code>Sipariş</code> ve <code>Tamamlanan Satış</code> değerlerini <code>data/reference/golden_kpis.json</code> ile karşılaştırın.</li>
+            <li><strong>Görsel Çapraz Kontrol:</strong> Report view’da <code>BM_FiltreSifirla</code> ile tüm filtreleri temizleyin; Kategori, Bölge, Segment ve Yıl kırılımlarının her birinin toplamının <code>99.070.384,59 TL</code> verdiğini kontrol edin.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Ham vs. Temiz Mutabakat Referansı</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Denetim Metriği</th><th>Ham Veri (<code>data/raw/</code>)</th><th>Temiz Model (<code>data/clean/</code>)</th><th>Durum</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>customers</code> satır / benzersiz PK</td><td class="cell-error">501 / 500 (1 dup)</td><td class="cell-fixed">500 / 500</td><td>✅ GEÇTİ</td></tr>
+                <tr><td><code>orders</code> satır / geçersiz tarih &amp; FK</td><td class="cell-error">3.200 (2 hatalı)</td><td class="cell-fixed">3.198 (0 hata)</td><td>✅ GEÇTİ</td></tr>
+                <tr><td><code>FactSales</code> satır / yetim FK</td><td class="cell-error">9.563 (1 dup + 8 karantina)</td><td class="cell-fixed">9.554 (0 yetim)</td><td>✅ GEÇTİ</td></tr>
+                <tr><td>Toplam Net Satış (TL)</td><td class="cell-error">Tip hataları nedeniyle hesaplanamaz!</td><td class="cell-fixed"><strong><code>99.070.384,59 TL</code></strong></td><td>✅ MUTABIK</td></tr>
+                <tr><td>Tamamlanan Net Satış (TL)</td><td class="cell-error">—</td><td class="cell-fixed"><strong><code>76.692.814,56 TL</code></strong></td><td>✅ MUTABIK</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: DAX Query View Otomatik QA Denetim Betiği</h2></div>
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX Query View – Kapsamlı Model ve KPI Kalite Kontrol Betiği</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>-- SONUÇ 1: Ana KPI Mutabakatı ve Referential Integrity / Sınır Denetimi
+EVALUATE
+ROW(
+    "FactSales_Satir", COUNTROWS( FactSales ),
+    "Toplam_Satis", [Toplam Satış],
+    "Toplam_Maliyet", [Toplam Maliyet],
+    "Brut_Kar", [Brüt Kâr],
+    "Kar_Marji_Pct", ROUND( [Kâr Marjı %] * 100, 2 ),
+    "Toplam_Siparis", [Toplam Sipariş],
+    "Toplam_Musteri", [Toplam Müşteri],
+    "Tamamlanan_Satis", [Gerçekleşen Satış (Tamamlandı)],
+    "Yetim_Urun_Satiri", COUNTROWS( FILTER( FactSales, ISBLANK( RELATED( DimProducts[ProductID] ) ) ) ),
+    "Yetim_Musteri_Satiri", COUNTROWS( FILTER( FactSales, ISBLANK( RELATED( DimCustomers[CustomerID] ) ) ) ),
+    "Yetim_Bolge_Satiri", COUNTROWS( FILTER( FactSales, ISBLANK( RELATED( DimRegions[RegionID] ) ) ) ),
+    "Yetim_Tarih_Satiri", COUNTROWS( FILTER( FactSales, ISBLANK( RELATED( DimCalendar[Date] ) ) ) ),
+    "Negatif_veya_Sifir_Adet", COUNTROWS( FILTER( FactSales, FactSales[Quantity] <= 0 ) ),
+    "Aralik_Disi_Indirim", COUNTROWS( FILTER( FactSales, FactSales[DiscountRate] < 0 || FactSales[DiscountRate] > 1 ) ),
+    "Bozuk_LineTotal", COUNTROWS( FILTER( FactSales, ABS( FactSales[LineTotal] - ROUND( FactSales[Quantity] * FactSales[UnitPrice] * (1 - FactSales[DiscountRate]), 2 ) ) > 0.01 ) )
+)
+
+-- SONUÇ 2: Kategori Bazlı Çapraz Kontrol (Toplam = 99.070.384,59 olmalı!)
+EVALUATE
+SUMMARIZECOLUMNS(
+    DimProducts[Category],
+    "Satis", [Toplam Satış],
+    "Kar", [Brüt Kâr],
+    "Marj_Pct", ROUND( [Kâr Marjı %] * 100, 2 )
+)
+ORDER BY [Satis] DESC</code></pre>
+          </div>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Denetimsiz Teslim</h4>
+              <p>Göz kararı birkaç rakama bakılıp rapor paylaşılır → Toplantıda gizli bir <code>(Blank)</code> satırı veya kaynak Excel’le uyuşmayan ₺53.000’lik fark ortaya çıkar.</p>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ 10 Maddelik QA Onaylı Teslim</h4>
+              <p>Tek bir <code>DAX query view</code> betiği + <code>validate_datasets.py</code> referansı ile tüm 10 kontrolde <strong>0 hata, 0 yetim FK, 0,00 TL fark</strong> belgelenir.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Sadece Genel Toplama Bakıp Kırılımları Test Etmemek:</strong> Genel toplam doğru görünürken tek bir kırılımda (ör. <code>DimRegions</code> veya <code>DimCalendar</code>) pasif/bozuk ilişki yüzünden tüm satırlar aynı toplamı tekrarlayabilir.</li>
+            <li><strong>Yuvarlama Farklarını Araştırmadan Geçmek:</strong> <code>99.070.384,59</code> ile <code>99.070.384,60</code> arası 1 kuruşluk kayan nokta yuvarlama farkı normal olabilir ama ₺676,67 fark varsa kesinlikle <code>P999</code> gibi bir kayıt sızmıştır!</li>
+            <li><strong>Filtre Uygulanmış Halde Mutabakat Yapmak:</strong> Sayfada unutulmuş bir <em>Page-level filter</em> varken yapılan mutabakat yanlış alarm verir.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Kaynak ile Power BI Arasında Fark Varsa (İkili Arama Yöntemi):</strong> Önce <strong>satır sayısını</strong> (<code>9.554</code>) karşılaştırın. Satır sayısı tutmuyorsa sorun Power Query’dedir (duplicate/filter/join). Satır sayısı tutuyor ama TL tutarı farklıysa sorun <code>Using Locale</code> (100x çarpan) veya DAX formülündedir!</li>
+            <li><strong><code>Yetim_*_Satiri &gt; 0</code> Çıkarsa:</strong> Power Query’de ilgili boyutla <em>Left Anti Join</em> çalıştırıp hangi ID’nin kaçtığını hemen bulun.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 17.1 – Kendi QA Mutabakat Sorgunu Genişlet</span>
+            <p>Bölüm 7’deki DAX Query View betiğine 3 yeni kontrol sütunu ekleyin:</p>
+            <ol>
+              <li><code>Maliyet_Fiyattan_Buyuk_Urun</code>: <code>DimProducts</code> içinde <code>UnitCost &gt;= UnitPrice</code> olan ürün sayısı.</li>
+              <li><code>Takvim_Gun_Sayisi</code>: <code>DimCalendar</code> toplam gün sayısı (beklenen: 731).</li>
+              <li><code>Musteri_PK_Fark</code>: <code>COUNTROWS(DimCustomers) - DISTINCTCOUNT(DimCustomers[CustomerID])</code> (beklenen: 0).</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster</summary>
+            <div class="accordion-body">
+              <div class="code-block" data-lang="DAX">
+                <div class="code-header"><span>DAX Query View – Görev 17.1 Çözümü</span><button class="copy-btn" type="button">Kopyala</button></div>
+                <pre><code>EVALUATE
+ROW(
+    "Maliyet_Fiyattan_Buyuk_Urun", COUNTROWS( FILTER( DimProducts, DimProducts[UnitCost] >= DimProducts[UnitPrice] ) ),
+    "Takvim_Gun_Sayisi", COUNTROWS( DimCalendar ),
+    "Musteri_PK_Fark", COUNTROWS( DimCustomers ) - DISTINCTCOUNT( DimCustomers[CustomerID] )
+)
+-- Beklenen Sonuç: 0 | 731 | 0</code></pre>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Satır sayısı tutmuyorsa sorun Power Query aşamasındadır (duplicate, filtre veya join kaybı); satır sayısı eşitken tutar tutmuyorsa sorun tip/Locale veya DAX mantığındadır.">
+            <div class="quiz-q">1. Power BI raporundaki Toplam Satış tutarı kaynak CSV ile uyuşmadığında sorunu en hızlı izole eden ilk kontrol nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Rapor temasını değiştirmek</button>
+              <button class="quiz-opt" type="button">B) Önce satır sayısını (<code>9.554</code>) karşılaştırarak sorunun Power Query’de mi yoksa Locale/DAX katmanında mı olduğunu ayırmak</button>
+              <button class="quiz-opt" type="button">C) Tüm görselleri silip baştan çizmek</button>
+              <button class="quiz-opt" type="button">D) Auto date/time’ı açmak</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="ISBLANK(RELATED(DimProducts[ProductID])) ifadesi, FactSales içinde DimProducts'ta karşılığı olmayan yetim (orphan) kayıtları doğrudan yakalar; temiz modelde kesinlikle 0 dönmelidir.">
+            <div class="quiz-q">2. DAX Query View’da <code>COUNTROWS(FILTER(FactSales, ISBLANK(RELATED(DimProducts[ProductID]))))</code> sorgusu neyi denetler?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) <code>FactSales</code>’te <code>DimProducts</code>’ta karşılığı olmayan yetim ürün anahtarlarını (Referential Integrity)</button>
+              <button class="quiz-opt" type="button">B) En yüksek kârlı ürünü</button>
+              <button class="quiz-opt" type="button">C) Takvim tablosundaki hafta sonu günlerini</button>
+              <button class="quiz-opt" type="button">D) Görsel yükleme süresini</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Aynı sayfada filtresiz durumda KPI kartı, Kategori matrisi, Bölge grafiği ve Segment grafiğinin toplamları birebir aynı (99.070.384,59 TL) olmalıdır; sapma gizli filtre veya bozuk ilişki işaretidir.">
+            <div class="quiz-q">3. Filtresiz bir sayfada KPI kartı <code>99.070.384,59 TL</code> iken Bölge grafiğinin toplamı <code>95.000.000 TL</code> çıkıyorsa ilk ne kontrol edilmelidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Ekran çözünürlüğü</button>
+              <button class="quiz-opt" type="button">B) Yazı tipi boyutu</button>
+              <button class="quiz-opt" type="button">C) Bölge grafiği üzerindeki gizli Visual-level filtre (ör. Top N / bölge hariç tutma) veya yetim <code>RegionID</code> kaydı</button>
+              <button class="quiz-opt" type="button">D) Dosya adı</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Raporunuzun doğruluğu 10 maddelik QA protokolüyle %100 kanıtlandı. Ancak doğru ama 15 saniyede açılan bir rapor kullanıcıları kaçırır! <strong>Modül 18</strong>’de <strong>Performance Analyzer</strong>, <strong>VertiPaq kardinalite/sıkıştırma</strong>, <code>INFO.VIEW.*</code> meta veri denetimi ve <strong>DAX &amp; görsel performans optimizasyonu</strong> tekniklerini uygulayacağız.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/transform-model/dax-query-view" target="_blank" rel="noopener noreferrer">Microsoft Learn – DAX query view in Power BI Desktop</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/data-profiling-tools" target="_blank" rel="noopener noreferrer">Microsoft Learn – Data profiling tools in Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/relationships-troubleshoot" target="_blank" rel="noopener noreferrer">Microsoft Learn – Troubleshoot relationship guidance in Power BI</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-16-baslik-sabitleme-filtre-ve-etkilesim-yonetimi.html">← Modül 16: Başlık Sabitleme ve Etkileşim Yönetimi</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-18-performans-optimizasyonu.html">Modül 17’yi Tamamla ve Modül 18’e Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

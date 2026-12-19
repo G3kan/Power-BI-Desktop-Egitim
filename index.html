@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Power BI Desktop – Uygulamalı Türkçe Eğitim Platformu</title>
+  <meta name="description" content="Yalnızca Microsoft Power BI Desktop kullanılarak sıfırdan ileri seviyeye uygulamalı, Türkçe, 19 modüllük veri analizi eğitim platformu.">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="assets/js/modules-data.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <!-- HERO -->
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Microsoft Power BI Desktop (Sadece Masaüstü)</span>
+            <span class="badge badge-info">19 Modül • Sıfırdan İleri Seviyeye</span>
+            <span class="badge badge-ok">Türkçe • %100 Uygulamalı</span>
+          </div>
+          <h1>Power BI Desktop – Uygulamalı Türkçe Eğitim Platformu</h1>
+          <p class="hero-lead">Ön bilgisi olmayan bir adaydan uçtan uca kurumsal satış ve kârlılık analizi projesi geliştirebilen bir Power BI Desktop uzmanına dönüşün. Her işlemde <strong>ne, neden, hangi problem, nasıl, alternatifler, sık hatalar ve gerçek proje kullanımı</strong> ayrıntılı biçimde işlenir.</p>
+          <div class="hero-actions">
+            <a id="resumeCourseBtn" class="btn btn-primary" href="modules/modul-01-arayuz-ve-temel-kavramlar.html">▶ Modül 1’den Başla</a>
+            <a class="btn" href="#mufredat">19 Modüllük Müfredatı İncele</a>
+            <a class="btn" href="#verisetleri">CSV Veri Setlerine Eriş</a>
+            <button id="resetProgressBtn" class="btn" type="button">↺ İlerlemeyi Sıfırla</button>
+          </div>
+        </section>
+
+        <!-- ÖZET KPI ŞERİDİ -->
+        <section class="kpi-strip" aria-label="Platform ve proje özet göstergeleri">
+          <div class="kpi-card">
+            <div class="kpi-label">Eğitim İlerlemeniz</div>
+            <div id="homeProgressVal" class="kpi-value">0 / 19 (%0)</div>
+            <div class="kpi-sub">Tarayıcınızda otomatik kaydedilir</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Müfredat Derinliği</div>
+            <div class="kpi-value">19 Modül</div>
+            <div class="kpi-sub">Her modülde 14 standart bölüm + quiz</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Proje Veri Seti</div>
+            <div class="kpi-value">9.554 Satır</div>
+            <div class="kpi-sub">3.198 sipariş • 500 müşteri • 26 ürün • 8 bölge</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Altın Referans Ciro</div>
+            <div class="kpi-value">99,07M TL</div>
+            <div class="kpi-sub">Brüt Kâr: 34,76M TL (%35,08 Marj)</div>
+          </div>
+        </section>
+
+        <!-- UÇTAN UCA MİMARİ ŞEMASI -->
+        <section class="lesson-section">
+          <div class="section-header"><span class="section-num">★</span><h2>Eğitim Yolculuğu ve Star Schema Mimarisi</h2></div>
+          <p>Eğitim boyunca tek bir bütüncül perakende satış analiz projesini (2024–2025) ham CSV dosyalarından alıp 5 aşamada kurumsal yönetim raporuna dönüştüreceksiniz:</p>
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart LR
+    B1["Bölüm 1 (M1–M6)\nPower Query &amp; ETL\n18 Kasıtlı Hata Temizliği"] --> B2["Bölüm 2 (M7–M9)\nVeri Modelleme\nStar Schema &amp; İlişkiler"]
+    B2 --> B3["Bölüm 3 (M10–M12)\nDAX &amp; Context\n19 Fonksiyon + Time Intel"]
+    B3 --> B4["Bölüm 4 (M13–M16)\nGörselleştirme\nDashboard, Freeze &amp; Etkileşim"]
+    B4 --> B5["Bölüm 5 (M17–M19)\nKalite, Performans\n&amp; Bitirme Projesi"]
+            </div>
+            <p class="diagram-caption">Şekil 0.1 – 19 modüllük uçtan uca Power BI Desktop öğrenme haritası.</p>
+          </div>
+        </section>
+
+        <!-- 19 MODÜLLÜK ETKİLEŞİMLİ MÜFREDAT KATALOĞU -->
+        <section id="mufredat" class="lesson-section">
+          <div class="section-header"><span class="section-num">19</span><h2>Etkileşimli Eğitim Müfredatı</h2></div>
+          <div class="home-toolbar">
+            <div class="filter-pills" role="group" aria-label="Bölüm filtresi">
+              <button class="filter-pill active" type="button" data-group="ALL">Tümü (19)</button>
+              <button class="filter-pill" type="button" data-group="Bölüm 1: Temeller & Power Query (ETL)">Power Query &amp; ETL (6)</button>
+              <button class="filter-pill" type="button" data-group="Bölüm 2: Veri Modelleme & Star Schema">Modelleme (3)</button>
+              <button class="filter-pill" type="button" data-group="Bölüm 3: DAX & Time Intelligence">DAX (3)</button>
+              <button class="filter-pill" type="button" data-group="Bölüm 4: Görselleştirme & Dashboard">Görselleştirme (4)</button>
+              <button class="filter-pill" type="button" data-group="Bölüm 5: Kalite, Performans & Bitirme">QA &amp; Bitirme (3)</button>
+              <button class="filter-pill" type="button" data-group="DONE">✓ Tamamlananlar</button>
+              <button class="filter-pill" type="button" data-group="TODO">○ Kalanlar</button>
+            </div>
+            <input id="homeSearchInput" class="home-search-input" type="search" placeholder="Örn: CALCULATE, Unpivot, Freeze, Star Schema..." aria-label="Müfredatta ara">
+          </div>
+          <div id="homeModuleGrid" class="module-grid"></div>
+        </section>
+
+        <!-- VERİ SETLERİ VE DOKÜMANTASYON -->
+        <section id="verisetleri" class="lesson-section">
+          <div class="section-header"><span class="section-num">CSV</span><h2>Proje Veri Setleri ve Referans Dosyaları</h2></div>
+          <p>Tüm veriler %100 sentetiktir (gerçek kişi/şirket verisi içermez). Eğitimde önce <strong>ham (<code>data/raw/</code>)</strong> dosyalarla çalışarak 18 kasıtlı veri kalitesi sorununu Power Query’de temizleyecek, ardından sonuçlarınızı <strong>temiz (<code>data/clean/</code>)</strong> sürüm ve altın KPI referansı ile doğrulayacaksınız.</p>
+
+          <div class="dataset-grid">
+            <div class="dataset-card">
+              <h3>1. Ham Veri Setleri (<code>data/raw/</code>)</h3>
+              <p>18 kasıtlı veri kalitesi hatası içerir (Modül 2–6 ve Modül 19 başlangıç dosyaları).</p>
+              <div class="dataset-links">
+                <a href="data/raw/regions.csv" download>regions.csv</a>
+                <a href="data/raw/products.csv" download>products.csv</a>
+                <a href="data/raw/customers.csv" download>customers.csv</a>
+                <a href="data/raw/orders.csv" download>orders.csv</a>
+                <a href="data/raw/order_details.csv" download>order_details.csv</a>
+                <a href="data/raw/calendar.csv" download>calendar.csv</a>
+              </div>
+            </div>
+
+            <div class="dataset-card">
+              <h3>2. Temiz &amp; Doğrulanmış (<code>data/clean/</code>)</h3>
+              <p>%100 PK benzersizliği ve Referential Integrity doğrulanmış referans CSV’ler.</p>
+              <div class="dataset-links">
+                <a href="data/clean/regions.csv" download>regions.csv</a>
+                <a href="data/clean/products.csv" download>products.csv</a>
+                <a href="data/clean/customers.csv" download>customers.csv</a>
+                <a href="data/clean/orders.csv" download>orders.csv</a>
+                <a href="data/clean/order_details.csv" download>order_details.csv</a>
+                <a href="data/clean/calendar.csv" download>calendar.csv</a>
+              </div>
+            </div>
+
+            <div class="dataset-card">
+              <h3>3. Pratik, Karantina ve Referans</h3>
+              <p>Unpivot (M4), Append (M5), kasıtlı hata kataloğu ve altın KPI mutabakat dosyası.</p>
+              <div class="dataset-links">
+                <a href="data/raw/transform_practice/regional_targets_wide.csv" download>regional_targets_wide.csv</a>
+                <a href="data/raw/append_practice/orders_2025_dec_extra.csv" download>orders_2025_dec_extra.csv</a>
+                <a href="data/quarantine/rejected_records.csv" download>rejected_records.csv</a>
+                <a href="data/reference/golden_kpis.json" download>golden_kpis.json</a>
+                <a href="data/DATA_QUALITY_ISSUES.md">DATA_QUALITY_ISSUES.md</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- KAPSAM VE RESMİ KAYNAKLAR -->
+        <section class="lesson-section">
+          <div class="section-header"><span class="section-num">ℹ</span><h2>Kapsam İlkeleri ve Resmi Microsoft Learn Kaynakları</h2></div>
+          <ul>
+            <li><strong>Kesin Kapsam:</strong> Bu platform <strong>yalnızca Microsoft Power BI Desktop</strong> üzerinedir; Power BI Service, Microsoft Fabric ve bulut dağıtım konuları kapsam dışıdır.</li>
+            <li><strong>Bağımsız &amp; GitHub Pages Uyumlu:</strong> Tüm sayfalar göreli yollar ve sıfır <code>fetch()</code> mimarisiyle hem doğrudan tarayıcıda (<code>file://</code>) hem GitHub Pages’te sorunsuz çalışır.</li>
+            <li><strong>Teknik Kaynaklar:</strong> Tüm arayüz adları, M fonksiyonları, Star Schema ilkeleri ve DAX açıklamaları <a href="https://learn.microsoft.com/en-us/power-bi/" target="_blank" rel="noopener noreferrer">Microsoft Learn – Power BI</a>, <a href="https://learn.microsoft.com/en-us/power-query/" target="_blank" rel="noopener noreferrer">Power Query</a> ve <a href="https://learn.microsoft.com/en-us/dax/" target="_blank" rel="noopener noreferrer">DAX</a> resmi dokümantasyonuna dayanır.</li>
+          </ul>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

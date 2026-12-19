@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 7: Veri Modelleme ve Star Schema | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="7">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 2 • Veri Modelleme &amp; Star Schema</span>
+            <span class="badge badge-info">Modül 07 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 45 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 6</span>
+          </div>
+          <h1>Modül 7: Veri Modelleme ve Star Schema</h1>
+          <p class="hero-lead">Tek düz tabloların (Flat Table) ve aşırı normalleştirilmiş OLTP şemalarının Power BI’da neden sorun çıkardığını, Microsoft’un resmi standardı olan <strong>Star Schema (Yıldız Şeması)</strong> mimarisini ve Model view düzenleme tekniklerini öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Veri Modelleme (Data Modeling)</strong> kavramını ve iyi bir modelin DAX karmaşıklığını nasıl %80 azalttığını açıklayabileceksiniz.</li>
+            <li><strong>Flat Table (Düz Tablo)</strong>, <strong>Snowflake Schema (Kar Tanesi Şeması)</strong> ve <strong>Star Schema (Yıldız Şeması)</strong> yaklaşımlarını performans, bellek ve bakım açısından karşılaştırabileceksiniz.</li>
+            <li>Projemizin 5 temiz tablosunu (<code>FactSales</code> + <code>DimCalendar</code>, <code>DimCustomers</code>, <code>DimProducts</code>, <code>DimRegions</code>) <strong>Model view</strong>’da profesyonel Star Schema yerleşimiyle yapılandırabileceksiniz.</li>
+            <li>Rapor yazarlarının yanlış alanları sürüklemesini önlemek için <strong>Hide in report view</strong>, <strong>Display Folders</strong> ve <strong>Data Category</strong> ayarlarını uygulayabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p><strong>Veri Modelleme (Data Modeling)</strong>, Power Query’den temizlenip gelen tabloların birbirleriyle nasıl iletişim kuracağını, filtrelerin hangi yönde akacağını ve iş kurallarının hangi tablo üzerinden sorulacağını belirleyen mimari katmandır. Power BI dünyasında altın kural şudur: <strong>“İyi bir veri modeli, kolay DAX demektir; kötü bir veri modeli, çözülemeyen DAX ve yavaş rapor demektir.”</strong></p>
+
+          <p><strong>Star Schema (Yıldız Şeması)</strong>, ortada sayısal olayları/işlemleri tutan bir <strong>Fact Table (Olgu Tablosu)</strong> ve etrafında bu olayları <em>Kim? Ne? Nerede? Ne Zaman?</em> sorularıyla filtreleyen <strong>Dimension Tables (Boyut Tabloları)</strong> bulunan veri ambarı modelidir. Görsel olarak bir yıldıza benzediği için bu adı alır:</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+erDiagram
+    DimCalendar ||--o{ FactSales : "OrderDate (Active 1:*)"
+    DimCustomers ||--o{ FactSales : "CustomerID (Active 1:*)"
+    DimProducts ||--o{ FactSales : "ProductID (Active 1:*)"
+    DimRegions ||--o{ FactSales : "RegionID (Active 1:*)"
+    DimRegions ||..o{ DimCustomers : "RegionID (Inactive 1:*)"
+
+    DimCalendar {
+        date Date PK
+        int Year
+        string QuarterName
+        int MonthNumber
+        string MonthName
+    }
+    DimCustomers {
+        string CustomerID PK
+        string CustomerName
+        string City
+        string Segment
+    }
+    DimProducts {
+        string ProductID PK
+        string ProductName
+        string Category
+        decimal UnitPrice
+        decimal UnitCost
+    }
+    DimRegions {
+        string RegionID PK
+        string RegionName
+        string Country
+    }
+    FactSales {
+        string OrderDetailID PK
+        string OrderID
+        date OrderDate FK
+        string CustomerID FK
+        string ProductID FK
+        string RegionID FK
+        string OrderStatus
+        string SalesChannel
+        int Quantity
+        decimal UnitPrice
+        decimal DiscountRate
+        decimal LineTotal
+    }
+            </div>
+            <p class="diagram-caption">Şekil 7.1 – Perakende satış projemizin Star Schema (Yıldız Şeması) mimarisi.</p>
+          </div>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: OLTP (3NF) vs. OLAP (Star Schema) Farkı</summary>
+            <div class="accordion-body">
+              <p>Sipariş aldığınız e-ticaret veritabanı <strong>OLTP (Online Transaction Processing)</strong> sistemidir; hızlı yazma (INSERT/UPDATE) için tabloları olabildiğince parçalar (<code>orders</code> ayrı, <code>order_details</code> ayrı). Power BI ise <strong>OLAP (Online Analytical Processing)</strong> okuma/analiz motorudur; saniyenin altında milyonlarca satırı özetlemek için parçalı başlık-detay zincirlerini tek <code>FactSales</code>’te toplayıp etrafına doğrudan bağlı <code>Dim*</code> tabloları yerleştirmeyi ister.</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Star Schema? (Flat Table ve Snowflake ile Karşılaştırma)</h2></div>
+          <p>Excel alışkanlığıyla gelen birçok kullanıcı tüm kolonları (Müşteri Adı, E-posta, Şehir, Bölge, Ürün Adı, Kategori, Birim Maliyet, Tarih Adları) 9.554 satırlık tek bir dev tabloda birleştirme eğilimindedir. İşte üç yaklaşımın teknik karşılaştırması:</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Ölçüt</th><th>Flat Table (Tek Düz Tablo)</th><th>Snowflake (Zincirli Şema)</th><th>Star Schema (Yıldız Şeması)</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Bellek (VertiPaq)</strong></td>
+                  <td class="cell-error">Müşteri/ürün metinleri milyonlarca kez tekrar eder; sözlük ve RAM büyür.</td>
+                  <td class="cell-warn">Bellek makul ama fazladan ara join tabloları yük oluşturur.</td>
+                  <td class="cell-fixed">En dengeli sıkıştırma: Fact dar ve sayısal, Dim küçük ve açıklayıcı.</td>
+                </tr>
+                <tr>
+                  <td><strong>Sorgu Hızı &amp; DAX</strong></td>
+                  <td class="cell-error">Time Intelligence bozulur (eksik günler!), <code>ALL()</code> karmaşıklaşır, siparişsiz müşteriler yok olur!</td>
+                  <td class="cell-warn">Çoklu atlamalı (multi-hop) join zinciri sorguyu yavaşlatır.</td>
+                  <td class="cell-fixed">Tek atlamalı (<code>Dim → Fact</code>) net filtre yolu, yalın ve en hızlı DAX!</td>
+                </tr>
+                <tr>
+                  <td><strong>Çoklu Olgu Desteği</strong></td>
+                  <td class="cell-error">Bütçe/Hedef tablosu (<code>RegionalTargets</code>) eklenemez!</td>
+                  <td class="cell-warn">Kurulumu ve yönetimi karmaşıktır.</td>
+                  <td class="cell-fixed">Aynı <code>DimRegions</code> ve <code>DimCalendar</code> hem Satış hem Hedef tablosunu filtreler!</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Şirketin 500 kayıtlı müşterisi ve 26 ürünü var. Eğer her şeyi tek bir düz tabloda tutsaydınız, <code>OrderStatus = "Tamamlandı"</code> filtresini uyguladığınızda hiç tamamlanmış siparişi olmayan 1 müşteri (500 vs. 499) veya ileride yeni lansmanı yapılan henüz satılmamış bir ürün modelden <strong>tamamen kaybolurdu</strong>. Star Schema sayesinde <code>DimCustomers</code> ve <code>DimProducts</code> bağımsız varlıklar olarak yaşar; hem satılan hem satılmayan ürün/müşterileri tek bakışta raporlayabilir, ayrıca gelecekte <code>RegionalTargets</code> (Bölge Hedefleri) tablosunu da aynı <code>DimRegions</code> boyutuna bağlayabilirsiniz.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama (Model View)</h2></div>
+          <ol class="steps-list">
+            <li><strong>Model View’a Geçin:</strong> Sol gezinme çubuğundan <strong>Model view</strong> simgesine tıklayın. Modül 6 sonunda yüklenen 5 tabloyu göreceksiniz: <code>FactSales</code>, <code>DimCalendar</code>, <code>DimCustomers</code>, <code>DimProducts</code>, <code>DimRegions</code>.</li>
+            <li><strong>Otomatik Algılanan İlişkileri Denetleyin:</strong> Power BI Desktop aynı isimli sütunlar arasında (ör. <code>CustomerID</code>, <code>ProductID</code>, <code>RegionID</code>) otomatik ilişkiler kurmuş olabilir. <strong>Asla körlemesine güvenmeyin!</strong> Her ilişki çizgisinin üzerine çift tıklayarak <code>1:*</code> yönünü ve kolon eşleşmesini doğrulayın (detaylı kurulum Modül 8’de).</li>
+            <li><strong>Şelale / Yıldız Yerleşimi (Visual Layout) Kurun:</strong> 4 boyut tablosunu (<code>DimCalendar</code>, <code>DimCustomers</code>, <code>DimProducts</code>, <code>DimRegions</code>) <strong>üst sıraya</strong>, olgu tablosunu (<code>FactSales</code>) <strong>alt merkeze</strong> sürükleyin. Böylece tüm filtre okları <strong>yukarıdan aşağıya</strong> akar (<em>Waterfall layout</em> — okuması en kolay endüstri standardı!).</li>
+            <li><strong>Yabancı Anahtar (FK) Sütunlarını Gizleyin (Hide in Report View):</strong> <code>FactSales</code> kartında şu sütunların sağındaki göz (👁️) simgesine tıklayarak gizleyin:
+              <ul>
+                <li><code>OrderDetailID</code>, <code>CustomerID</code>, <code>ProductID</code>, <code>RegionID</code>, <code>OrderDate</code></li>
+                <li><em>Neden?</em> Rapor tasarlarken tarih filtresi her zaman <code>DimCalendar[Date]</code>’ten, ürün filtresi <code>DimProducts</code>’tan alınmalıdır. <code>FactSales[OrderDate]</code> gizli olmazsa bir kullanıcı yanlışlıkla onu grafiğe koyup Time Intelligence’ı bozabilir!</li>
+              </ul>
+            </li>
+            <li><strong>Coğrafi Data Category Ayarlayın:</strong> <code>DimRegions[Country]</code> için <em>Properties &gt; Advanced &gt; Data category = Country/Region</em>, <code>DimCustomers[City]</code> için <em>Data category = City</em> seçin (Modül 13’teki harita görselleri için gereklidir).</li>
+            <li><strong>Display Folder (Görüntüleme Klasörü) Oluşturun:</strong> <code>DimCustomers</code> içinde <code>City</code> ve <code>RegionID</code>’yi seçip <em>Display folder</em> kutusuna <code>Coğrafya</code> yazarak alan listesini düzenli hâle getirin.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: 5 Tablolu Model Envanteri</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Model Tablosu</th><th>Tip</th><th>Satır</th><th>Birincil Anahtar (PK)</th><th>Rapor Görünümünde Gizlenecek Alanlar</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>FactSales</code></td><td>Fact (Olgu)</td><td>9.554</td><td><code>OrderDetailID</code></td><td><code>OrderDetailID</code>, <code>CustomerID</code>, <code>ProductID</code>, <code>RegionID</code>, <code>OrderDate</code></td></tr>
+                <tr><td><code>DimCalendar</code></td><td>Dimension</td><td>731</td><td><code>Date</code></td><td><code>QuarterNumber</code>, <code>MonthNumber</code>, <code>YearMonthSort</code>, <code>DayOfWeek</code> (sıralama sütunları)</td></tr>
+                <tr><td><code>DimCustomers</code></td><td>Dimension</td><td>500</td><td><code>CustomerID</code></td><td><code>RegionID</code> (çünkü aktif bölge boyutu <code>DimRegions</code>’tur)</td></tr>
+                <tr><td><code>DimProducts</code></td><td>Dimension</td><td>26</td><td><code>ProductID</code></td><td>— (tüm tanımlayıcı alanlar görünür)</td></tr>
+                <tr><td><code>DimRegions</code></td><td>Dimension</td><td>8</td><td><code>RegionID</code></td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: VertiPaq’ta Star Schema Neden Hızlıdır?</h2></div>
+          <p>VertiPaq motoru bir görseli hesaplarken iki aşama çalıştırır:</p>
+          <ol>
+            <li><strong>Boyut Süzme (Dimension Filtering):</strong> Kullanıcı <code>DimProducts[Category] = "Elektronik"</code> seçtiğinde VertiPaq yalnızca 26 satırlık küçük <code>DimProducts</code> tablosundan eşleşen 6 <code>ProductID</code>’yi (<code>P001–P006</code>) anında çıkarır.</li>
+            <li><strong>İlişki Bitmask Yayılımı (Relationship Bitmap):</strong> Bu 6 anahtar, önceden bellekte indekslenmiş ilişki haritası üzerinden tek adımda <code>FactSales[ProductID]</code> sütununa uygulanır ve 9.554 satır arasından ilgili satırların <code>LineTotal</code> değerleri milisaniyeler içinde toplanır.</li>
+          </ol>
+          <p><strong>Not:</strong> Bir sütunu <em>Hide in report view</em> yaptığınızda o sütun modelden <strong>silinmez</strong>! İlişkiler ve DAX formülleri (<code>FactSales[OrderDate]</code>, <code>FactSales[CustomerID]</code>) gizli sütunları kusursuzca kullanmaya devam eder; yalnızca Report view’daki alan listesi sadeleşir ve yanlış sütun seçimi engellenir.</p>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Öncesi (OLTP / Dağınık Model)</h4>
+              <ul>
+                <li><code>orders</code> ve <code>order_details</code> ayrı; zincirli filtre akışı.</li>
+                <li><code>FactSales</code>’te <code>CustomerID, RegionID, OrderDate</code> açık → Kullanıcı yanlışlıkla Fact sütunundan Slicer kuruyor.</li>
+                <li>Karışık diyagram yerleşimi → Hangi tablonun Fact, hangisinin Dimension olduğu anlaşılmıyor.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Sonrası (Düzenli Star Schema)</h4>
+              <ul>
+                <li>Üstte 4 <code>Dim*</code>, altta tek <code>FactSales</code> (Waterfall düzeni).</li>
+                <li>Tüm FK sütunları gizli → Filtreleme her zaman doğru <code>Dim*</code> tablosundan yapılır.</li>
+                <li>Display Folders ve Data Category ile temiz, kendi kendini açıklayan Semantic Model.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Her Şeyi Tek Düz Tabloya (Flat Table) Yığmak:</strong> Kısa vadede kolay görünür ama <em>Time Intelligence</em> (kesintisiz gün zorunluluğu) ve çoklu olgu tablosu (Satış + Hedef) eklendiğinde mimari tamamen tıkanır.</li>
+            <li><strong>Fact Tablosundaki FK Sütunlarını Gizlememek:</strong> Kullanıcı <code>FactSales[OrderDate]</code>’i grafiğe, <code>DimCalendar[Year]</code>’ı dilimleyiciye koyduğunda beklenmedik veya tutarsız sonuçlar oluşur.</li>
+            <li><strong>Sayısal Anahtar Sütunlarında Varsayılan “Summarize = Sum” Ayarını Kapatmamak:</strong> <code>DimCalendar[Year]</code> veya <code>MonthNumber</code> gibi tam sayı sütunları varsayılan olarak <em>Sum</em> özetlemesiyle gelir; grafiğe atıldığında <code>2024 + 2025 = 4049</code> gibi anlamsız toplamlar çıkar! Bunların <em>Summarization = Don’t summarize</em> yapılmalıdır.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Σ (Sigma) İşareti Kontrolü:</strong> Data panelinde <code>Year</code>, <code>QuarterNumber</code>, <code>MonthNumber</code>, <code>DayOfWeek</code> yanında <code>Σ</code> simgesi görüyorsanız bunları Model view’da topluca seçip <code>Properties &gt; Advanced &gt; Summarize by = None (Don't summarize)</code> yapın.</li>
+            <li><strong>Gizli Sütun Kontrolü:</strong> Report view’a geçtiğinizde <code>FactSales</code> altında yalnızca anlamlı iş alanları (<code>OrderID</code>, <code>OrderStatus</code>, <code>SalesChannel</code>) ve yazacağınız DAX ölçüleri görünmelidir (<code>Quantity, UnitPrice, LineTotal</code> de ileride explicit DAX measure’lar yazıldıktan sonra gizlenebilir!).</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 7.1 – Model View Şelale Düzeni ve Alan Hijyeni</span>
+            <p>1. Model view’da 4 boyut tablosunu üst sıraya, <code>FactSales</code>’i alt merkeze yerleştirin.</p>
+            <p>2. <code>FactSales</code>’teki 5 FK/PK sütununu (<code>OrderDetailID, CustomerID, ProductID, RegionID, OrderDate</code>) gizleyin.</p>
+            <p>3. <code>DimCalendar</code> içindeki <code>Year, QuarterNumber, MonthNumber, YearMonthSort, DayOfWeek</code> sütunlarının <em>Summarize by</em> özelliğini <strong>None</strong> yapın ve <code>QuarterNumber</code>, <code>MonthNumber</code>, <code>YearMonthSort</code>, <code>DayOfWeek</code> sütunlarını gizleyin.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster</summary>
+            <div class="accordion-body">
+              <p>İşlemleri tamamladıktan sonra <strong>Report view</strong>’a geçip sağdaki <strong>Data</strong> panelini genişletin:</p>
+              <ul>
+                <li><code>DimCalendar</code> altında artık <code>Σ</code> simgeli hiçbir alan kalmamış olmalı; yalnızca <code>Date, Year, QuarterName, MonthName, YearMonth, DayName, IsWeekend</code> görünmelidir.</li>
+                <li><code>FactSales</code> altında <code>CustomerID, ProductID, RegionID, OrderDate, OrderDetailID</code> görünmemeli; böylece tüm dilimleyiciler otomatik olarak doğru boyut tablolarından seçilmeye yönlendirilir.</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Star Schema ortada sayısal işlemleri tutan Fact tablosunu ve etrafında doğrudan 1:* ilişkilerle bağlı Dimension tablolarını barındırarak en temiz filtre yolunu ve en yüksek VertiPaq performansını sağlar.">
+            <div class="quiz-q">1. Microsoft’un Power BI Desktop veri modelleri için temel olarak önerdiği şema mimarisi hangisidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Tek bir dev Flat Table (Düz Tablo)</button>
+              <button class="quiz-opt" type="button">B) Star Schema (Yıldız Şeması)</button>
+              <button class="quiz-opt" type="button">C) İlişkisiz bağımsız tablolar</button>
+              <button class="quiz-opt" type="button">D) 5 katmanlı Snowflake (Kar Tanesi) zinciri</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Fact tablosundaki FK sütunlarını gizlemek modeli bozmaz (DAX ve ilişkiler onları kullanmaya devam eder); rapor yazarının yanlışlıkla Fact'ten filtreleme yapmasını önler.">
+            <div class="quiz-q">2. <code>FactSales[ProductID]</code> ve <code>FactSales[OrderDate]</code> gibi yabancı anahtar (FK) sütunlarını Model view’da gizlemenin (<em>Hide in report view</em>) amacı nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Sütunları bellekten (RAM) tamamen silmek</button>
+              <button class="quiz-opt" type="button">B) Tablolar arasındaki ilişkileri devre dışı bırakmak</button>
+              <button class="quiz-opt" type="button">C) Rapor geliştiricisinin her zaman Dimension tablolarından (<code>DimProducts</code>, <code>DimCalendar</code>) filtreleme yapmasını sağlamak</button>
+              <button class="quiz-opt" type="button">D) CSV dosyasını şifrelemek</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Year gibi tam sayı boyut sütunları Summarize by = Sum bırakılırsa görsele atıldığında 2024 + 2025 = 4049 şeklinde toplanır; mutlaka None (Don't summarize) yapılmalıdır.">
+            <div class="quiz-q">3. <code>DimCalendar[Year]</code> sütununun yanında Data panelinde <code>Σ</code> (Sigma) işareti görünüyorsa hangi ayar yapılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Summarize by = None (Don’t summarize)</button>
+              <button class="quiz-opt" type="button">B) Data Type = Text olarak değiştirmek</button>
+              <button class="quiz-opt" type="button">C) Sütunu silmek</button>
+              <button class="quiz-opt" type="button">D) Auto date/time’ı açmak</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Star Schema’mızın iskeletini ve alan hijyenini kurduk. <strong>Modül 8</strong>’de tablolar arasındaki çizgilerin arkasındaki matematiğe ineceğiz: <strong>One-to-Many, Many-to-Many, Active vs. Inactive Relationship, Cardinality, Cross-filter Direction</strong> ve yanlış ilişki kurulduğunda ortaya çıkan çift sayım / hatalı toplam / <code>(Blank)</code> felaketlerini gerçek rakamlarla deneyimleyeceğiz.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/star-schema" target="_blank" rel="noopener noreferrer">Microsoft Learn – Understand star schema and the importance for Power BI</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-model-view" target="_blank" rel="noopener noreferrer">Microsoft Learn – Work with Modeling view in Power BI Desktop</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-data-categorization" target="_blank" rel="noopener noreferrer">Microsoft Learn – Data categorization in Power BI Desktop</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-06-etl-pipeline-ve-applied-steps.html">← Modül 6: ETL Pipeline ve Applied Steps</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-08-tablolar-arasi-iliskiler-ve-cardinality.html">Modül 7’yi Tamamla ve Modül 8’e Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 5: Append ve Merge Queries | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="5">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 1 • Temeller &amp; Power Query</span>
+            <span class="badge badge-info">Modül 05 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 50 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 4</span>
+          </div>
+          <h1>Modül 5: Append ve Merge Queries</h1>
+          <p class="hero-lead">Birden fazla döneme ait tabloları dikeyde birleştirmeyi (Append), ilişkili tabloları yatayda birleştirmeyi (Merge &amp; 6 Join türü), Left Anti Join ile yetim kayıtları (<code>C9999</code>, <code>P999</code>) yakalamayı, <code>FactSales</code> oluşturmayı ve Reference vs. Duplicate Query farkını öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Append Queries (Sorguları Ekle)</strong> ile dikey birleştirme (SQL <code>UNION ALL</code>) ve <strong>Merge Queries (Sorguları Birleştir)</strong> ile yatay birleştirme (SQL <code>JOIN</code>) arasındaki temel farkı kavrayabileceksiniz.</li>
+            <li>Power Query’deki <strong>6 Join türünün</strong> (<em>Left Outer, Right Outer, Full Outer, Inner, Left Anti, Right Anti</em>) hangi problem için kullanıldığını seçebileceksiniz.</li>
+            <li><strong>Left Anti Join</strong> kullanarak <code>orders</code> içindeki yetim müşteriyi (<code>C9999</code>) ve <code>order_details</code> içindeki yetim ürünü (<code>P999</code>) karantina sorgusuyla tespit edebileceksiniz.</li>
+            <li><code>order_details</code> ile <code>orders</code> tablolarını birleştirerek Star Schema’ya hazır <strong><code>FactSales</code></strong> (9.554 satır) tablosunu oluşturabilecek ve ara sorgularda <strong>Enable Load</strong> kapatabileceksiniz.</li>
+            <li><strong>Reference Query</strong> ile <strong>Duplicate Query</strong> arasındaki mimari farkı ve ne zaman hangisinin seçileceğini açıklayabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p>Gerçek projelerde analiz etmek istediğiniz veri tek bir CSV dosyasında durmaz: farklı ayların/yılların siparişleri ayrı dosyalarda gelir (<strong>Append</strong> gerektirir) veya sipariş başlığı (<code>orders.csv</code>) ile sipariş satırları (<code>order_details.csv</code>) iki ayrı tabloya bölünmüştür (<strong>Merge</strong> gerektirir).</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart TB
+    subgraph APPEND["APPEND (Dikey Birleştirme • Satır Ekler)"]
+        A1["orders_clean\n(3.198 satır)"] --> A3["orders_all\n(3.223 satır)"]
+        A2["orders_2025_dec_extra\n(25 satır)"] --> A3
+    end
+    subgraph MERGE["MERGE (Yatay Birleştirme • Sütun Ekler)"]
+        M1["order_details_clean\n(OrderID, ProductID, Qty...)"] --> M3["FactSales\n(9.554 satır • Birleşik Olgu)"]
+        M2["orders_clean\n(OrderDate, CustomerID, RegionID...)"] --> M3
+    end
+            </div>
+            <p class="diagram-caption">Şekil 5.1 – Append (dikey satır ekleme) ve Merge (yatay sütun birleştirme) arasındaki yapısal fark.</p>
+          </div>
+
+          <h3>Power Query’de 6 Join Türü Rehberi</h3>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Join Türü</th><th>Türkçe Anlamı</th><th>Ne Döndürür?</th><th>Projedeki Kullanım Senaryosu</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Left Outer</strong></td><td>Sol Dış</td><td>Sol tablonun tamamı + sağdan eşleşenler</td><td>Standart zenginleştirme (eşleşmeyenler <code>null</code> olur, veri kaybı görünür)</td></tr>
+                <tr><td><strong>Right Outer</strong></td><td>Sağ Dış</td><td>Sağ tablonun tamamı + soldan eşleşenler</td><td>Sağ tabloyu ana eksen tutmak istendiğinde</td></tr>
+                <tr><td><strong>Full Outer</strong></td><td>Tam Dış</td><td>Her iki tablonun tüm satırları</td><td>İki dönem/sistem listesinin tam mutabakatı</td></tr>
+                <tr><td><strong>Inner</strong></td><td>İç (Kesişim)</td><td>Yalnızca her iki tabloda da eşleşen satırlar</td><td><strong>Temiz <code>FactSales</code></strong>: Karantinadaki sipariş/ürünleri dışlayarak %100 Referential Integrity sağlamak!</td></tr>
+                <tr><td><strong>Left Anti</strong></td><td>Sol Karşıt</td><td>Solda olup sağda <strong>hiç eşleşmeyen</strong> satırlar</td><td><strong>Altın Denetim Aracı:</strong> <code>orders</code> içindeki <code>C9999</code> ve <code>order_details</code> içindeki <code>P999</code> yetim kayıtlarını yakalamak!</td></tr>
+                <tr><td><strong>Right Anti</strong></td><td>Sağ Karşıt</td><td>Sağda olup solda eşleşmeyen satırlar</td><td>Hiç satılmamış ürünleri veya hiç sipariş vermemiş müşterileri bulmak</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Reference Query vs. Duplicate Query Farkı</summary>
+            <div class="accordion-body">
+              <ul>
+                <li><strong>Duplicate (Çoğalt):</strong> Sorgunun tüm adımlarının <em>bağımsız bir kopyasını</em> çıkarır. Orijinal sorguda daha sonra bir temizlik adımı değiştirirseniz kopya güncellenmez (kod tekrarı doğurur).</li>
+                <li><strong>Reference (Başvuru):</strong> Orijinal sorgunun <em>son çıktısını kaynak alan</em> yeni bir sorgu oluşturur (<code>Source = orders_clean</code>). Orijinal sorgudaki herhangi bir düzeltme otomatik olarak tüm başvuran sorgulara yansır!</li>
+                <li><strong>Ne Zaman Hangisi?</strong> Staging (hazırlık) tablosundan hem <code>FactSales</code> hem <code>Quarantine_Audit</code> türetiyorsanız <strong>Reference</strong> kullanın. Sadece tamamen farklı yöne gidecek geçici bir deney yapıyorsanız <em>Duplicate</em> kullanın.</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden <code>orders</code> ve <code>order_details</code> Birleştirilmelidir? (Merge vs. Model İlişkisi)</h2></div>
+          <p>En sık sorulan mimari sorulardan biri şudur: <em>“<code>orders</code> ve <code>order_details</code> tablolarını Power Query’de birleştirmek yerine Model view’da <code>1:*</code> ilişkiyle bağlasak olmaz mı?”</em></p>
+          <ul>
+            <li><strong>Neden Power Query Merge (Star Schema) Daha İyidir?</strong> <code>orders</code> ve <code>order_details</code> aynı iş olayının (satış siparişi) iki parçasıdır. Ayrı bırakıldıklarında <code>DimCalendar → orders → order_details ← DimProducts</code> şeklinde 2 katmanlı <strong>Snowflake / Header-Detail</strong> zinciri oluşur. Bu yapı hem DAX filtre yayılımını karmaşıklaştırır hem de VertiPaq sorgularında fazladan join maliyeti yaratır.</li>
+            <li><strong>Ne Zaman Merge YAPILMAMALIDIR?</strong> Boyut tablolarının (<code>DimCustomers</code>, <code>DimProducts</code>, <code>DimRegions</code>) metin kolonlarını (<code>CustomerName, City, ProductName, Category</code>) <code>FactSales</code> içine Merge <strong>etmeyin!</strong> Bu tablolar Star Schema’da ayrı Dimension olarak durmalı ve Model view’da <code>1:*</code> ilişkiyle bağlanmalıdır (Modül 7’de derinlemesine göreceğiz).</li>
+          </ul>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>İki gerçek kurumsal görevle karşı karşıyasınız:</p>
+          <ol>
+            <li><strong>Yetim Kayıt (Orphan FK) Denetimi ve <code>FactSales</code> İnşası:</strong> <code>orders.csv</code>’de <code>O00036</code> siparişi <code>C9999</code> gibi var olmayan bir müşteriye, <code>order_details.csv</code>’de <code>OD000016</code> satırı <code>P999</code> gibi var olmayan bir ürüne referans veriyor. <em>Left Anti Join</em> ile bu kayıtları karantina raporuna ayırıp, <em>Inner Join</em> ile yalnızca %100 geçerli <strong>9.554</strong> satırlık <code>FactSales</code> tablomuzu kuracağız.</li>
+            <li><strong>Dönem Sonu Ek Dosya Birleştirme (Append):</strong> Ana <code>orders.csv</code> dosyası <code>16 Aralık 2025</code>’te sona eriyor. Yıl sonu kapanışı için operasyon ekibi <code>17–31 Aralık 2025</code> arasındaki 25 yeni siparişi <code>data/raw/append_practice/orders_2025_dec_extra.csv</code> olarak gönderdi. Bunu <strong>Append Queries as New</strong> ile nasıl sorunsuz ekleyeceğimizi uygulayacağız.</li>
+          </ol>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+
+          <h3>A) Left Anti Join ile Yetim Kayıt (Orphan FK) Denetimi</h3>
+          <ol class="steps-list">
+            <li><strong>Yetim Müşteri Siparişini Yakalayın:</strong> Modül 3’te temizlenen <code>orders</code> sorgusunu seçin → <code>Home &gt; Merge Queries &gt; Merge Queries as New</code>. Üst tablo: <code>orders</code> (<code>CustomerID</code>), Alt tablo: <code>customers</code> (<code>CustomerID</code>), Join Kind: <strong>Left Anti (rows only in first)</strong> → OK.</li>
+            <li><strong>Sonucu İnceleyin:</strong> Ekranda tam <strong>1 satır</strong> göreceksiniz: <code>O00036 | CustomerID = C9999 | 2024-06-16 | R03 | Tamamlandı</code>. Sorguyu <code>Audit_Orphan_Orders</code> adlandırın (denetim amaçlı tutulabilir veya <em>Enable Load</em> kapatılabilir).</li>
+            <li><strong>Yetim Ürün Satırını Yakalayın:</strong> Aynı yöntemi <code>order_details</code> (<code>ProductID</code>) ve <code>products</code> (<code>ProductID</code>) arasında <strong>Left Anti</strong> ile uygulayın → Tam <strong>1 satır</strong> çıkar: <code>OD000016 | OrderID = O00006 | ProductID = P999</code>.</li>
+          </ol>
+
+          <h3>B) Inner Join ile %100 Tutarlı <code>orders_clean</code> ve <code>FactSales</code> Oluşturma</h3>
+          <ol class="steps-list">
+            <li><strong><code>orders</code> Tablosunda Geçerli Müşteri Filtresi (Inner Join):</strong> <code>orders</code> sorgusunun sonuna <code>Home &gt; Merge Queries</code> ekleyin → <code>customers[CustomerID]</code> ile <strong>Inner Join</strong> seçin → Oluşan <code>customers</code> tablo sütununu <strong>silebilirsiniz</strong> (çünkü sadece filtreleme/doğrulama için kullandık!). Kalan satır sayısı: <strong><code>3.198</code></strong> (<code>O00046</code> ve <code>O00036</code> dışlandı).</li>
+            <li><strong><code>FactSales</code> Oluşturma (Reference + Merge):</strong> <code>order_details</code> sorgusuna sağ tıklayın → <strong>Reference</strong> → adını <code>FactSales</code> yapın.</li>
+            <li><strong><code>orders</code> Başlık Bilgilerini Taşıyın:</strong> <code>FactSales</code> içinde <code>Home &gt; Merge Queries</code> → <code>orders</code> tablosuyla <code>OrderID</code> üzerinden <strong>Inner Join</strong> (karantinadaki <code>O00036</code> ve <code>O00046</code> satırları kademeli olarak dışlanır!).</li>
+            <li><strong>Sütunları Genişletin (Expand):</strong> Yeni oluşan <code>orders</code> sütununun sağındaki çift ok simgesine tıklayın → <strong>“Use original column name as prefix” kutusunu KALDIRIN</strong> → yalnızca <code>CustomerID, OrderDate, RegionID, OrderStatus, SalesChannel</code> alanlarını seçip OK deyin.</li>
+            <li><strong>Geçerli Ürün Doğrulaması (Inner Join):</strong> <code>FactSales</code> içinde <code>products[ProductID]</code> ile <strong>Inner Join</strong> uygulayın ve oluşan sütunu silin (<code>OD000016 / P999</code> dışlanır). Son satır sayısı: <strong><code>9.554</code></strong>!</li>
+            <li><strong>Enable Load Kapatma (Staging Temizliği):</strong> Sol panelde <code>orders</code> ve <code>order_details</code> sorgularına sağ tıklayıp <strong>Enable load (Yüklemeyi etkinleştir)</strong> işaretini kaldırın (isimleri <em>italik</em> görünür). Böylece modele yalnızca temiz <strong><code>FactSales</code></strong> yüklenir, bellek iki katına çıkmaz!</li>
+          </ol>
+
+          <h3>C) Append Queries Uygulaması (Pratik Senaryo)</h3>
+          <ol class="steps-list">
+            <li><strong>Ek Dönem Dosyasını Alın:</strong> <code>New Source &gt; Text/CSV</code> ile <code>data/raw/append_practice/orders_2025_dec_extra.csv</code> (25 satır) dosyasını alın ve kolon tiplerini <code>orders</code> ile birebir aynı yapın.</li>
+            <li><strong>Append Queries as New:</strong> <code>Home &gt; Append Queries &gt; Append Queries as New</code> → First table: <code>orders</code> (3.198 satır), Second table: <code>orders_2025_dec_extra</code> (25 satır) → OK. Yeni tablo <strong>3.223 satır</strong> olur (<code>2025-12-31</code> tarihine kadar kesintisiz!). <em>Not:</em> Ana proje mutabakatını (3.198 sipariş) korumak için bu pratik sorgunun <em>Enable Load</em> ayarını kapalı bırakın.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Yetim Kayıtlar ve Append Dosyası</h2></div>
+          <p><code>data/raw/append_practice/orders_2025_dec_extra.csv</code> dosyasından ilk 3 satır (ana <code>orders.csv</code> ile birebir aynı 6 sütun):</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>OrderID</th><th>CustomerID</th><th>OrderDate</th><th>RegionID</th><th>OrderStatus</th><th>SalesChannel</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>O03201</code></td><td><code>C0245</code></td><td><code>2025-12-19</code></td><td><code>R04</code></td><td>Tamamlandı</td><td>Mobil</td></tr>
+                <tr><td><code>O03202</code></td><td><code>C0076</code></td><td><code>2025-12-24</code></td><td><code>R06</code></td><td>İade</td><td>Mağaza</td></tr>
+                <tr><td><code>O03203</code></td><td><code>C0237</code></td><td><code>2025-12-29</code></td><td><code>R02</code></td><td>Beklemede</td><td>Mobil</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: <code>Table.Combine</code> ve <code>Table.NestedJoin</code></h2></div>
+          <div class="code-block" data-lang="Power Query M">
+            <div class="code-header"><span>Power Query M – FactSales (Reference + Inner Merge + Expand) ve Append</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>let
+    // Reference: order_details_clean sorgusunun son hâlini kaynak alır
+    Source = order_details_clean,
+
+    // 1. orders_clean ile Inner Join (O00036 ve O00046 kademeli dışlanır)
+    MergedOrders = Table.NestedJoin(
+        Source, {"OrderID"},
+        orders_clean, {"OrderID"},
+        "OrdersHeader",
+        JoinKind.Inner
+    ),
+    ExpandedOrders = Table.ExpandTableColumn(
+        MergedOrders,
+        "OrdersHeader",
+        {"CustomerID", "OrderDate", "RegionID", "OrderStatus", "SalesChannel"},
+        {"CustomerID", "OrderDate", "RegionID", "OrderStatus", "SalesChannel"}
+    ),
+
+    // 2. products_clean ile Inner Join (OD000016 / P999 yetim ürün dışlanır)
+    VerifiedProducts = Table.NestedJoin(
+        ExpandedOrders, {"ProductID"},
+        products_clean, {"ProductID"},
+        "ProdCheck",
+        JoinKind.Inner
+    ),
+    FactSales = Table.RemoveColumns(VerifiedProducts, {"ProdCheck"})
+in
+    FactSales
+
+// Append Queries M karşılığı (dikey birleştirme):
+// OrdersCombined = Table.Combine({orders_clean, orders_2025_dec_extra})</code></pre>
+          </div>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Ölçüt</th><th>Öncesi (Ham / Ayrı OLTP Tabloları)</th><th>Sonrası (<code>FactSales</code> Star Schema Çekirdeği)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Satır Sayısı</td><td><code>orders</code>: 3.200 • <code>order_details</code>: 9.563</td><td class="cell-fixed"><code>FactSales</code>: <strong>9.554</strong> (3.198 benzersiz sipariş)</td></tr>
+                <tr><td>Yetim Referanslar</td><td class="cell-error"><code>C9999</code> (5 satır + 1 dup), <code>P999</code> (1 satır), <code>31/31/2024</code> (2 satır)</td><td class="cell-fixed"><strong>0 yetim FK</strong> (%100 Referential Integrity)</td></tr>
+                <tr><td>Belleğe Yüklenen İşlem Tablosu</td><td>2 ayrı tablo (<code>orders</code> + <code>order_details</code>)</td><td class="cell-fixed">Tek optimize <code>FactSales</code> (ara sorgular <em>Enable Load = Off</em>)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Append Yaparken Sütun Adlarının Birebir Eşleşmemesi:</strong> <code>Table.Combine</code> sütunları <em>adlarına göre</em> (büyük/küçük harf duyarlı!) eşleştirir. Bir dosyada <code>OrderDate</code>, diğerinde <code>order_date</code> yazıyorsa Append tek sütun yerine <strong>iki ayrı sütun ve yarısı <code>null</code></strong> üretir!</li>
+            <li><strong>Merge Sonrası Satır Çoğalması (Fan-Out / Kartesyen Patlama):</strong> Sağ tablodaki birleştirme anahtarı benzersiz değilse (ör. <code>customers</code>’ta <code>C0006</code> tekilleştirilmeden Merge yapılırsa), <code>C0006</code>’ya ait tüm sipariş satırları <strong>2 katına çıkar</strong> ve satış cirosu sessizce şişer!</li>
+            <li><strong>Ara (Staging) Sorgularda <em>Enable Load</em>’ı Açık Bırakmak:</strong> <code>FactSales</code> zaten <code>order_details</code> + <code>orders</code> verisini içerdiği hâlde ham sorgular da modele yüklenirse hem RAM israf edilir hem de <em>Model view</em> karmaşıklaşır.</li>
+            <li><strong>Merge’de Prefix (Önek) Kutusunu Kaldırmamak:</strong> Sütunlar <code>orders.OrderDate</code>, <code>orders.RegionID</code> gibi çirkin adlarla gelir ve DAX okunabilirliğini bozar.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Fan-Out (Satır Şişmesi) Tespiti:</strong> Merge + Expand adımından hemen önce ve hemen sonra satır sayısını karşılaştırın (veya <code>Table.RowCount</code> kontrolü yapın). Left Outer Join sonrasında satır sayısı <strong>arttıysa</strong> sağ tabloda kesinlikle duplicate anahtar vardır → Sağ tabloya önce <code>Remove Duplicates</code> uygulayın.</li>
+            <li><strong>Append Şema Kayması Tespiti:</strong> Append sonrası beklenmedik yeni sütunlar (yüksek <code>Empty %</code> oranlı) oluştuysa iki tablonun sütun başlıklarını birebir aynı büyük/küçük harf biçimine getirin.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 5.1 – Right Anti Join ile Hiç Satılmamış Ürün ve Siparişsiz Müşteri Kontrolü</span>
+            <p>1. <code>FactSales</code> (9.554 satır) ile <code>products</code> (26 satır) arasında <code>ProductID</code> üzerinden <strong>Right Anti Join</strong> uygulayın. Kaç ürün hiç satılmamıştır?</p>
+            <p>2. <code>FactSales</code> ile <code>customers</code> (500 satır) arasında <code>CustomerID</code> üzerinden <strong>Right Anti Join</strong> uygulayın. Peki <code>FactSales</code> önce <code>OrderStatus = "Tamamlandı"</code> olarak filtrelenseydi kaç müşteri çıkardı?</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster</summary>
+            <div class="accordion-body">
+              <ol>
+                <li><strong>Ürünler (<code>FactSales</code> ↔ <code>products</code>, Right Anti):</strong> <strong>0 satır</strong> döner — 26 ürünün tamamının en az bir satışı vardır.</li>
+                <li><strong>Tüm Temiz Siparişlerde Müşteriler:</strong> <strong>0 satır</strong> döner — 500 müşterinin tamamının en az bir siparişi vardır.</li>
+                <li><strong>Yalnızca <code>OrderStatus = "Tamamlandı"</code> Filtrelendiğinde:</strong> <strong>1 müşteri</strong> döner (500 müşteriden 499’unun tamamlanmış siparişi vardır; 1 müşterinin tüm siparişleri iade/beklemede/iptal durumundadır — bu bulgu Modül 10–11’deki <code>499 vs 500</code> müşteri metriğini şimdiden açıklar!).</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Left Anti Join, birinci (sol) tabloda bulunup ikinci (sağ) tabloda hiç karşılığı olmayan satırları (orphan FK kayıtlarını) listeler.">
+            <div class="quiz-q">1. <code>orders</code> tablosunda olup <code>customers</code> tablosunda karşılığı bulunmayan geçersiz <code>CustomerID</code> (<code>C9999</code>) kayıtlarını tespit etmek için hangi Join türü kullanılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Inner Join</button>
+              <button class="quiz-opt" type="button">B) Full Outer Join</button>
+              <button class="quiz-opt" type="button">C) Left Anti Join</button>
+              <button class="quiz-opt" type="button">D) Append Queries</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Reference orijinal sorgunun sonucuna bağlanır; orijinalde yapılan temizlik güncellemesi otomatik olarak tüm başvuran sorgulara yansır. Duplicate ise bağımsız bir kopya oluşturur.">
+            <div class="quiz-q">2. Bir staging (hazırlık) sorgusundan hem <code>FactSales</code> hem de bir denetim sorgusu üretirken neden <em>Duplicate</em> yerine <em>Reference</em> tercih edilir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Duplicate sadece 100 satır kopyalayabildiği için</button>
+              <button class="quiz-opt" type="button">B) Orijinal sorgudaki temizlik kuralları değiştiğinde kod tekrarı olmadan tüm bağlı sorguların otomatik güncellenmesi için</button>
+              <button class="quiz-opt" type="button">C) Reference sorgularının M kodu olmadığı için</button>
+              <button class="quiz-opt" type="button">D) Duplicate sorgularda Merge yapılamadığı için</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Sağ tablodaki eşleştirme anahtarı benzersiz değilse (duplicate varsa) sol tablodaki eşleşen her satır birden fazla kez çoğalır (fan-out) ve toplam satış tutarları şişer.">
+            <div class="quiz-q">3. <code>order_details</code> ile <code>customers</code> (veya <code>orders</code>) arasında Left Outer Merge + Expand yaptıktan sonra satır sayısının beklenenden fazla artmasının en olası sebebi nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Sağ tabloda eşleştirilen anahtar sütunda mükerrer (duplicate) kayıtlar vardır</button>
+              <button class="quiz-opt" type="button">B) UTF-8 kodlaması seçilmiştir</button>
+              <button class="quiz-opt" type="button">C) Enable Load kapatılmıştır</button>
+              <button class="quiz-opt" type="button">D) Auto date/time kapalıdır</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p><code>FactSales</code> (9.554 satır) ve 4 temiz boyut tablomuz hazır! <strong>Modül 6</strong>’da tüm Power Query katmanını profesyonel bir <strong>ETL Pipeline</strong> mimarisine kavuşturacak; <strong>Applied Steps</strong> optimizasyonu, <strong>Advanced Editor</strong>, <strong>Query Dependencies</strong>, <strong>Query Folding</strong>, dosya yolu parametresi ve <strong>Refresh</strong> mantığını derinlemesine öğreneceğiz.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-query/append-queries" target="_blank" rel="noopener noreferrer">Microsoft Learn – Append queries in Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/merge-queries-overview" target="_blank" rel="noopener noreferrer">Microsoft Learn – Merge queries overview (6 Join Kinds)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/merge-queries-left-anti" target="_blank" rel="noopener noreferrer">Microsoft Learn – Left anti join in Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/power-query-referenced-queries" target="_blank" rel="noopener noreferrer">Microsoft Learn – Referencing Power Query queries (Best Practices)</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-04-power-query-donusumleri.html">← Modül 4: Power Query Dönüşümleri</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-06-etl-pipeline-ve-applied-steps.html">Modül 5’i Tamamla ve Modül 6’ya Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

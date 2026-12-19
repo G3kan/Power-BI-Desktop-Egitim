@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 12: Tarih Tablosu ve Time Intelligence | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="12">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 3 • DAX &amp; Time Intelligence</span>
+            <span class="badge badge-info">Modül 12 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 55 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 11</span>
+          </div>
+          <h1>Modül 12: Tarih Tablosu ve Time Intelligence</h1>
+          <p class="hero-lead">Özel bir Tarih Tablosunun (<code>DimCalendar</code>) neden zorunlu olduğunu, <strong>Mark as date table</strong> ve <strong>Sort by Column</strong> kurallarını, <code>TOTALYTD</code> ve <code>SAMEPERIODLASTYEAR</code> fonksiyonlarını ve <code>16 Aralık 2025</code> kısmi dönem tuzağının gerçek çözümünü öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li>Time Intelligence (Zaman Zekâsı) fonksiyonlarının çalışması için <strong>kesintisiz tam yıl tarih tablosunun</strong> 4 resmi gereksinimini açıklayabileceksiniz.</li>
+            <li><code>DimCalendar</code> tablosunu CSV’den alma, Power Query (<code>List.Dates</code>) veya DAX (<code>CALENDAR</code> / <code>CALENDARAUTO</code>) ile üretme alternatiflerini karşılaştırabileceksiniz.</li>
+            <li><strong>Mark as date table</strong> ve <strong>Sort by Column</strong> (<code>MonthName → MonthNumber</code>, <code>DayName → DayOfWeek</code>) ayarlarını eksiksiz uygulayabileceksiniz.</li>
+            <li><strong><code>TOTALYTD</code></strong>, <strong><code>SAMEPERIODLASTYEAR</code></strong>, <code>DATEADD</code>, <code>DATESYTD</code> ve <code>PREVIOUSMONTH</code> fonksiyonlarıyla YTD kümülatif toplam ve YoY büyüme ölçebileceksiniz.</li>
+            <li>Verimizin <code>16 Aralık 2025</code>’te bitmesi nedeniyle oluşan <strong>kısmi dönem yanılsamasını</strong> (<code>-%36,97</code> vs gerçek <code>+%28,60</code>) DAX ile düzeltebileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p><strong>Time Intelligence (Zaman Zekâsı)</strong>, DAX’ın tarih aralıklarını dinamik olarak kaydırıp genişleterek (<em>Yılbaşından Bugüne – YTD, Geçen Yılın Aynı Dönemi – SPLY, Önceki Ay – MoM</em>) dönemsel karşılaştırmalar yapmasını sağlayan özel fonksiyon ailesidir.</p>
+          <p>Ancak bu fonksiyonların doğru çalışması için Microsoft’un resmi dokümantasyonunda belirtilen <strong>4 kesin şartı</strong> sağlayan özel bir <strong>Date / Calendar</strong> tablosu zorunludur:</p>
+          <ol>
+            <li><code>Date</code> veri tipinde bir tarih sütunu içermelidir.</li>
+            <li><strong>Benzersiz (Unique)</strong> değerler içermeli, <code>BLANK</code> (boş) satır barındırmamalıdır.</li>
+            <li><strong>Kesintisiz (Contiguous)</strong> günlük seri olmalıdır — satış yapılmayan pazar/tatil günleri dahil aradan tek bir gün bile eksik olamaz! (Temiz <code>orders.csv</code>’de <strong>706 farklı tarih</strong> vardır; 731 günün <strong>25 gününde</strong> sipariş yoktur — doğrudan <code>FactSales[OrderDate]</code> kullanılırsa Time Intelligence bozulur!)</li>
+            <li>Analiz edilen yılların tamamını <strong>1 Ocak – 31 Aralık</strong> arası eksiksiz kapsamalıdır (bizde <code>2024-01-01</code> – <code>2025-12-31</code> = <strong>731 gün</strong>).</li>
+          </ol>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden “Mark as Date Table” ve “Sort by Column” Gereklidir? (Üretim Alternatifleri)</h2></div>
+          <ul>
+            <li><strong>Mark as Date Table Neden Önemlidir?</strong> <code>DimCalendar</code>’ı tarih tablosu olarak işaretlediğinizde Power BI, <code>FactSales[OrderDate]</code> üzerindeki tüm gizli filtreleri otomatik temizleyen (<code>REMOVEFILTERS(DimCalendar)</code> benzeri) doğru Time Intelligence davranışını garanti eder ve 4 şartı otomatik doğrular.</li>
+            <li><strong>Sort by Column Neden Zorunludur?</strong> Türkçe ay adlarını (<code>Ocak, Şubat, Mart...</code>) doğrudan bir eksene koyarsanız Power BI bunları alfabetik sıralar: <em>Ağustos, Aralık, Ekim, Eylül, Haziran, Kasım, Mart, Mayıs, Nisan, Ocak, Şubat, Temmuz</em>! <code>MonthName</code> sütununu <code>MonthNumber</code> (1–12) sütununa göre sıraladığınızda doğru kronolojik sıra elde edilir.</li>
+          </ul>
+
+          <h3>Tarih Tablosu Oluşturma Alternatifleri</h3>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Yöntem</th><th>Artısı</th><th>Eksisi</th><th>Projedeki Kullanımı</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Hazır <code>calendar.csv</code> (Power Query)</strong></td>
+                  <td>Kurumsal mali takvim/resmi tatillerle %100 uyumlu, tekrar kullanılabilir.</td>
+                  <td>Yeni yıl gelince dosyanın uzatılması gerekir.</td>
+                  <td class="cell-fixed">Ana yöntemimiz (<code>data/clean/calendar.csv</code> – 731 gün)</td>
+                </tr>
+                <tr>
+                  <td><strong>DAX <code>CALENDAR(DATE(2024,1,1), DATE(2025,12,31))</code></strong></td>
+                  <td>Harici dosya gerekmeden 10 saniyede model içinde kurulur.</td>
+                  <td>Power Query adımlarında kullanılamaz.</td>
+                  <td class="cell-new">Alternatif yöntem (kod aşağıda)</td>
+                </tr>
+                <tr>
+                  <td><strong>DAX <code>CALENDARAUTO()</code></strong></td>
+                  <td>Modeldeki en küçük/büyük tarihe göre otomatik aralık açar.</td>
+                  <td class="cell-warn"><code>DimCustomers[JoinDate]</code> 2021’den başladığı için satış olmayan 2021–2023 yıllarını da gereksiz yere ekler!</td>
+                  <td>Dikkatli kullanılmalı; genelde <code>CALENDAR</code> tercih edilir.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek: 16 Aralık 2025 Kısmi Dönem Yanılsaması!</h2></div>
+          <p>Yıl sonu toplantısında Aralık 2025 raporu açıldığında <em>Aralık 2025 vs. Aralık 2024</em> grafiğinde kıpkırmızı bir <strong><code>-%36,97</code> düşüş</strong> görünüyor! Yönetim panikle soruyor: <em>“Aralık’ta satışlarımız neden üçte bir oranında çöktü?!”</em></p>
+          <p>Oysa veri analisti olarak hemen <code>MAX(FactSales[OrderDate])</code> kontrolünü yapıyorsunuz: Veri setimiz <strong>16 Aralık 2025</strong> tarihinde kesilmiş! Yani standart <code>SAMEPERIODLASTYEAR</code> <strong>16 günlük</strong> Aralık 2025’i (<code>2.749.174,18 TL</code>), <strong>31 günlük tam</strong> Aralık 2024’le (<code>4.361.590,85 TL</code>) kıyaslıyor!</p>
+
+          <div class="callout callout-tip">
+            <span class="callout-title">Gerçek Elma-Elma (Apples-to-Apples) Karşılaştırma Sonucu</span>
+            <ul>
+              <li><strong>Aralık 2025 (1–16 Aralık):</strong> <code>2.749.174,18 TL</code></li>
+              <li><strong>Aralık 2024 (Tam Ay 1–31 Aralık – Hatalı kıyas):</strong> <code>4.361.590,85 TL</code> → Yanıltıcı YoY: <strong style="color:var(--danger);"><code>-%36,97</code></strong></li>
+              <li><strong>Aralık 2024 (Sadece 1–16 Aralık – Adil kıyas):</strong> <code>2.137.838,51 TL</code> → Gerçek YoY: <strong style="color:var(--ok);"><code>+%28,60</code> BÜYÜME!</strong></li>
+              <li><strong>Yıllık Toplam (1 Ocak – 16 Aralık 2025 vs. 2024):</strong> <code>50.279.511,92 TL</code> vs. <code>46.567.120,33 TL</code> → Gerçek yıllık büyüme <strong><code>+%7,97</code></strong>!</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>Mark as Date Table İşaretleyin:</strong> <em>Table view</em> veya <em>Model view</em>’da <code>DimCalendar</code> tablosunu seçin → Üst şeritte <strong>Table tools &gt; Mark as date table</strong> → Date column olarak <strong><code>Date</code></strong> seçin → OK. (Doğrulama yeşil onay verecektir.)</li>
+            <li><strong>Sort by Column Ayarlayın:</strong> <em>Table view</em>’da <code>DimCalendar</code> içindeyken:
+              <ul>
+                <li><code>MonthName</code> sütununu seçin → <code>Column tools &gt; Sort by column &gt; MonthNumber</code>.</li>
+                <li><code>DayName</code> sütununu seçin → <code>Column tools &gt; Sort by column &gt; DayOfWeek</code>.</li>
+                <li><code>YearMonth</code> sütununu seçin → <code>Column tools &gt; Sort by column &gt; YearMonthSort</code>.</li>
+              </ul>
+            </li>
+            <li><strong>Time Intelligence Ölçülerini Ekleyin:</strong> <code>_Measures</code> altında <code>Satış YTD</code>, <code>Geçen Yıl Satış (SPLY)</code>, <code>YoY Büyüme Tutarı</code>, <code>YoY Büyüme %</code>, <code>Önceki Ay Satış</code> ve <code>Adil Geçen Yıl Satış (Kısmi Dönem Korumalı)</code> ölçülerini yazın.</li>
+            <li><strong>Doğrulama Matrisi Kurun:</strong> Report view’da bir Matrix’e <code>DimCalendar[Year]</code> ve <code>DimCalendar[MonthName]</code> koyun; ayların <em>Ocak → Aralık</em> sırasında geldiğini ve 2025 Q1 değerlerinin Bölüm 6’daki tabloyla kuruşu kuruşuna eşleştiğini doğrulayın.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: 2024 vs. 2025 Q1 Doğrulanmış YTD &amp; YoY Tablosu</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Dönem</th><th>2024 Aylık Satış</th><th>2024 YTD (<code>TOTALYTD</code>)</th><th>2025 Aylık Satış</th><th>2025 YTD (<code>TOTALYTD</code>)</th><th>YoY % (<code>SPLY</code>)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Ocak</td><td>4.948.221,62</td><td>4.948.221,62</td><td>4.786.036,62</td><td>4.786.036,62</td><td class="cell-error">-3,28%</td></tr>
+                <tr><td>Şubat</td><td>3.129.021,45</td><td>8.077.243,07</td><td>5.532.882,11</td><td>10.318.918,73</td><td class="cell-fixed">+76,82%</td></tr>
+                <tr><td>Mart</td><td>4.266.801,85</td><td>12.344.044,92</td><td>4.377.192,57</td><td>14.696.111,30</td><td class="cell-fixed">+2,59%</td></tr>
+                <tr><td><strong>Aralık (Kısmi: 1–16)</strong></td><td>4.361.590,85 <em>(tam)</em> / 2.137.838,51 <em>(1–16)</em></td><td>48.790.872,67</td><td>2.749.174,18</td><td>50.279.511,92</td><td class="cell-warn">-36,97% <em>(ham)</em> / <strong>+28,60% <em>(adil)</em></strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: <code>TOTALYTD</code>, <code>SAMEPERIODLASTYEAR</code> ve Alternatifleri</h2></div>
+
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX – Time Intelligence Ölçüleri ve Kısmi Dönem Koruması</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>-- 1. TOTALYTD: Yılbaşından seçili döneme kadar kümülatif satış
+Satış YTD =
+TOTALYTD(
+    [Toplam Satış],
+    DimCalendar[Date]
+)
+-- Alternatif eşdeğeri: CALCULATE([Toplam Satış], DATESYTD(DimCalendar[Date]))
+-- Beklenen Sonuç (2025 Mart): 14.696.111,30 TL
+
+-- 2. SAMEPERIODLASTYEAR: Tam 1 yıl önceki aynı tarih aralığı
+Geçen Yıl Satış (SPLY) =
+CALCULATE(
+    [Toplam Satış],
+    SAMEPERIODLASTYEAR( DimCalendar[Date] )
+)
+-- Alternatif eşdeğeri: CALCULATE([Toplam Satış], DATEADD(DimCalendar[Date], -1, YEAR))
+-- Beklenen Sonuç (2025 Şubat satırında): 3.129.021,45 TL (2024 Şubat)
+
+-- 3. YoY Büyüme Tutarı ve Yüzdesi
+YoY Satış Farkı =
+IF(
+    NOT ISBLANK( [Geçen Yıl Satış (SPLY)] ),
+    [Toplam Satış] - [Geçen Yıl Satış (SPLY)]
+)
+
+YoY Büyüme % =
+DIVIDE( [YoY Satış Farkı], [Geçen Yıl Satış (SPLY)] )
+
+-- 4. Önceki Ay Satış (MoM karşılaştırması için)
+Önceki Ay Satış =
+CALCULATE(
+    [Toplam Satış],
+    PREVIOUSMONTH( DimCalendar[Date] )
+)
+
+-- 5. İLERİ DÜZEY: Kısmi Dönem Korumalı (16 Aralık 2025 -> 16 Aralık 2024) Adil SPLY!
+-- Standart SQLBI / Microsoft kalıbı: Doğrudan işaretli DimCalendar[Date] sütunu + CALCULATETABLE + KEEPFILTERS
+Adil Geçen Yıl Satış =
+VAR SonSatisTarihi =
+    CALCULATE( MAX( FactSales[OrderDate] ), REMOVEFILTERS() )
+RETURN
+    CALCULATE(
+        [Toplam Satış],
+        CALCULATETABLE(
+            SAMEPERIODLASTYEAR( DimCalendar[Date] ),
+            KEEPFILTERS( DimCalendar[Date] <= SonSatisTarihi )
+        )
+    )
+-- Beklenen Sonuç: 2025 Aralık satırında 2.137.838,51 TL | 2025 Yılı toplamında 46.567.120,33 TL
+
+Adil YoY Büyüme % =
+VAR BuYil = [Toplam Satış]
+VAR AdilGecenYil = [Adil Geçen Yıl Satış]
+RETURN
+    IF( NOT ISBLANK( AdilGecenYil ), DIVIDE( BuYil - AdilGecenYil, AdilGecenYil ) )
+-- Beklenen Sonuç: 2025 Aralık = +%28,60 | 2025 Yılı (1 Oca - 16 Ara) = +%7,97!</code></pre>
+          </div>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Fonksiyon &amp; Sözdizimi</th><th>Parametreler</th><th>Ne İşe Yarar?</th><th>Benzer Fonksiyonlardan Farkı</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>TOTALYTD(&lt;expr&gt;, &lt;dates&gt;, [&lt;filter&gt;], [&lt;year_end&gt;])</code></td>
+                  <td>Ölçü, Tarih sütunu, [ek filtre], [mali yıl sonu ör. <code>"06-30"</code>]</td>
+                  <td>İçinde bulunulan yılın 1 Ocak’ından aktif filtredeki son güne kadar kümülatif hesap yapar.</td>
+                  <td><strong><code>DATESYTD</code> farkı:</strong> <code>TOTALYTD</code> içine gizli <code>CALCULATE</code> gömülü kısayoldur; birden fazla filtre veya <code>USERELATIONSHIP</code> eklemeniz gerekiyorsa <code>CALCULATE(..., DATESYTD(...))</code> daha esnektir.</td>
+                </tr>
+                <tr>
+                  <td><code>SAMEPERIODLASTYEAR(&lt;dates&gt;)</code></td>
+                  <td>Kesintisiz tarih tablosunun <code>Date</code> sütunu</td>
+                  <td>Mevcut Filter Context’teki tarih kümesini tam 1 yıl geriye kaydırır.</td>
+                  <td><strong><code>DATEADD</code> ve <code>PARALLELPERIOD</code> farkı:</strong> <code>SAMEPERIODLASTYEAR</code>, <code>DATEADD(dates, -1, YEAR)</code> ile birebir aynıdır (ancak <code>DATEADD</code> gün/ay/çeyrek ve -2 yıl gibi esnek kaydırmalar da yapabilir). <code>PARALLELPERIOD</code> ise kısmi dönem seçilse bile tüm yılı/ayı tam döndürür!</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details class="accordion">
+            <summary>Bonus Kod: İstenirse <code>DimCalendar</code>’ı Doğrudan DAX ile Üretmek (<code>CALENDAR</code>)</summary>
+            <div class="accordion-body">
+              <div class="code-block" data-lang="DAX">
+                <div class="code-header"><span>DAX Calculated Table – Dinamik Tarih Tablosu Alternatifi</span><button class="copy-btn" type="button">Kopyala</button></div>
+                <pre><code>DimCalendar_DAX =
+ADDCOLUMNS(
+    CALENDAR( DATE( 2024, 1, 1 ), DATE( 2025, 12, 31 ) ),
+    "Year", YEAR( [Date] ),
+    "QuarterNumber", QUARTER( [Date] ),
+    "QuarterName", "Q" & QUARTER( [Date] ),
+    "MonthNumber", MONTH( [Date] ),
+    "MonthName", FORMAT( [Date], "mmmm", "tr-TR" ),
+    "YearMonth", FORMAT( [Date], "yyyy-MM" ),
+    "YearMonthSort", YEAR( [Date] ) * 100 + MONTH( [Date] )
+)</code></pre>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Öncesi (Sort by Column &amp; Kısmi Dönem Kontrolsüz)</h4>
+              <ul>
+                <li>Aylar <em>Ağustos, Aralık, Ekim…</em> şeklinde alfabetik dizilir.</li>
+                <li>Aralık 2025 satırında <code>-%36,97</code> sahte çöküş alarmı görünür.</li>
+                <li>2024 satırlarında <code>YoY %</code> gereksiz yere <code>+%100</code> veya <code>Infinity</code> gösterebilir.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Sonrası (Profesyonel Time Intelligence)</h4>
+              <ul>
+                <li>Aylar kronolojik <em>Ocak → Aralık</em> sırasında akar.</li>
+                <li>2024 satırlarında önceki yıl olmadığı için <code>YoY %</code> temizce <code>BLANK</code> döner.</li>
+                <li>Adil SPLY ile Aralık 2025’in gerçekte <strong><code>+%28,60</code> büyüdüğü</strong> raporlanır!</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Time Intelligence Fonksiyonuna <code>FactSales[OrderDate]</code> Vermek:</strong> <code>FactSales[OrderDate]</code>’te 25 günde sipariş yoktur (kesintilidir) ve her gün birden fazla kez geçer → <code>TOTALYTD</code> / <code>SAMEPERIODLASTYEAR</code> sessizce yanlış sonuç üretir! Her zaman <code>DimCalendar[Date]</code> verin.</li>
+            <li><strong><code>Sort by Column</code> Yaparken 1-e-1 Eşleşmeyi Bozmak:</strong> Eğer <code>MonthName</code>’i <code>YearMonthSort</code>’a göre sıralamaya çalışırsanız Power BI hata verir çünkü “Ocak” hem <code>202401</code> hem <code>202501</code>’e denk gelir! <code>MonthName → MonthNumber</code> (12’ye 12) ve <code>YearMonth → YearMonthSort</code> (24’e 24) birebir eşleşmelidir.</li>
+            <li><strong>2024 Yılında <code>Geçen Yıl = 0</code> Yazıp <code>+%100</code> Büyüme Göstermek:</strong> 2023 verisi olmadığı için 2024’ün <code>YoY %</code> değeri <code>0</code> veya <code>+%100</code> değil, <strong><code>BLANK()</code></strong> olmalıdır (<code>IF(NOT ISBLANK([SPLY]), ...)</code> koruması).</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong><code>SAMEPERIODLASTYEAR</code> Boş Dönüyor:</strong> (1) <code>DimCalendar</code> ile <code>FactSales[OrderDate]</code> ilişkisi aktif mi? (2) İki kolon da tam <code>Date</code> tipinde mi (saat bileşeni olmamalı)? (3) Görselde 2024 seçiliyse 2023 verisi olmadığı için boş dönmesi <em>normaldir</em> — 2025 seçerek test edin!</li>
+            <li><strong>YTD Aralık’tan Sonra Sıfırlanmıyor:</strong> <code>TOTALYTD</code> yalnızca 1 Ocak’ta sıfırlanır; eğer sıfırlanmıyorsa <code>DimCalendar</code>’da birden fazla yıl yanlış filtrelenmiş veya <code>Mark as date table</code> yapılmamıştır.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 12.1 – Tamamlanan Siparişler YTD ve Q1 2025 vs. Q1 2024 Büyümesi</span>
+            <p>1. Yalnızca <code>OrderStatus = "Tamamlandı"</code> siparişleri için <code>Tamamlanan Satış YTD</code> ölçüsünü yazın.</p>
+            <p>2. <code>2025 Q1</code> (Ocak+Şubat+Mart) ile <code>2024 Q1</code> tamamlanan satışlarını ve YoY % büyümesini hesaplayın.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (DAX Kodu ve Doğrulanmış Sonuçlar)</summary>
+            <div class="accordion-body">
+              <div class="code-block" data-lang="DAX">
+                <div class="code-header"><span>DAX – Görev 12.1 Çözümü</span><button class="copy-btn" type="button">Kopyala</button></div>
+                <pre><code>Tamamlanan Satış YTD =
+TOTALYTD(
+    [Gerçekleşen Satış (Tamamlandı)],
+    DimCalendar[Date]
+)</code></pre>
+              </div>
+              <p><strong>Doğrulanmış Q1 (Ocak–Mart) Tamamlanan Satış Sonuçları:</strong></p>
+              <ul>
+                <li><strong>2024 Q1 (YTD Mart 2024):</strong> <code>3.805.997,40 + 2.312.842,95 + 3.262.656,06 = 9.381.496,41 TL</code></li>
+                <li><strong>2025 Q1 (YTD Mart 2025):</strong> <code>3.965.389,75 + 4.288.269,72 + 3.612.857,70 = 11.866.517,17 TL</code></li>
+                <li><strong>Q1 YoY Büyümesi:</strong> <code>(11.866.517,17 - 9.381.496,41) / 9.381.496,41 = +%26,49</code>!</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Time Intelligence fonksiyonları boşluksuz, tekrar etmeyen tam yıl gün serisi gerektirir; işlem tablosunda satış olmayan günler eksik ve günler tekrarlı olduğundan özel DimCalendar şarttır.">
+            <div class="quiz-q">1. <code>TOTALYTD</code> ve <code>SAMEPERIODLASTYEAR</code> fonksiyonlarında neden <code>FactSales[OrderDate]</code> yerine özel <code>DimCalendar[Date]</code> sütunu kullanılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) FactSales[OrderDate] metin tipinde olduğu için</button>
+              <button class="quiz-opt" type="button">B) DAX sadece ‘Dim’ ile başlayan tabloları tanıdığı için</button>
+              <button class="quiz-opt" type="button">C) Time Intelligence kesintisiz, benzersiz ve tam yıl kapsayan bir tarih sütunu gerektirir; işlem tablosunda boş günler ve tekrarlar vardır</button>
+              <button class="quiz-opt" type="button">D) Sadece renk teması uyumu için</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Ayların alfabetik (Ağustos, Aralık, Ekim...) yerine kronolojik (Ocak, Şubat...) görünmesi için MonthName sütunu MonthNumber (1-12) sütununa göre Sort by Column ile sıralanmalıdır.">
+            <div class="quiz-q">2. Bir çizgi grafikte Türkçe ay adları “Ağustos, Aralık, Ekim…” sırasıyla çıkıyorsa kesin çözüm nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) <code>MonthName</code> sütununu <strong>Sort by column → <code>MonthNumber</code></strong> ile sıralamak</button>
+              <button class="quiz-opt" type="button">B) Ayların başına elle boşluk eklemek</button>
+              <button class="quiz-opt" type="button">C) Auto date/time ayarını açmak</button>
+              <button class="quiz-opt" type="button">D) Grafiği pasta grafiğe çevirmek</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Aralık 2025 verisi 16 Aralık'ta bittiği için standart SAMEPERIODLASTYEAR 16 günlük 2025'i 31 günlük 2024 ile karşılaştırıp yanıltıcı -%36,97 düşüş gösterir; 1-16 Aralık adil kıyasla gerçek büyüme +%28,60'tır.">
+            <div class="quiz-q">3. Projemizde Aralık 2025 için standart <code>SAMEPERIODLASTYEAR</code> neden yanıltıcı biçimde <code>-%36,97</code> düşüş gösterir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Aralık 2025’te tüm siparişler iptal edildiği için</button>
+              <button class="quiz-opt" type="button">B) 2025 verisi 16 Aralık’ta bittiğinden 16 günlük satış 31 günlük tam Aralık 2024 satışı ile karşılaştırıldığı için</button>
+              <button class="quiz-opt" type="button">C) 2024 artık yıl olduğu için</button>
+              <button class="quiz-opt" type="button">D) <code>DIVIDE</code> fonksiyonu hatalı çalıştığı için</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p><strong>Bölüm 3 (DAX &amp; Time Intelligence)</strong> tamamlandı! Artık tüm temel, ileri ve dönemsel KPI ölçülerimiz kuruşu kuruşuna doğrulanmış durumda. <strong>Modül 13</strong> ile <strong>Power BI Görselleştirmeleri</strong> ve yönetim dashboard’u tasarımına başlıyoruz!</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/model-date-tables" target="_blank" rel="noopener noreferrer">Microsoft Learn – Create date tables in Power BI Desktop</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/totalytd-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – TOTALYTD function (DAX)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/sameperiodlastyear-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – SAMEPERIODLASTYEAR function (DAX)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-sort-by-column" target="_blank" rel="noopener noreferrer">Microsoft Learn – Sort one column by another column in Power BI</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-11-dax-ileri-seviye-ve-context.html">← Modül 11: DAX İleri Seviye ve Context</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-13-power-bi-gorsellestirmeleri.html">Modül 12’yi Tamamla ve Modül 13’e Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

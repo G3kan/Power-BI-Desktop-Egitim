@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 15: Matrix, Table, Slicer, Drill Down, Drill Through, Tooltip ve Conditional Formatting | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="15">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 4 • Görselleştirme &amp; Dashboard</span>
+            <span class="badge badge-info">Modül 15 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 60 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 14</span>
+          </div>
+          <h1>Modül 15: Matrix, Table, Slicer, Drill Down, Drill Through, Tooltip ve Conditional Formatting</h1>
+          <p class="hero-lead">Özet grafiklerden satır düzeyinde analize inin: Table vs. Matrix, modern Slicer ayarları, 3 farklı Drill Down modu, Drill Through detay sayfası, özel Report Page Tooltip ve DAX destekli Conditional Formatting uygulamalarını öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Table (Tablo)</strong> ile <strong>Matrix (Matris)</strong> görsellerinin yapısal farkını ve Matrix’te <em>Stepped layout</em>, <code>+/-</code> ikonları ve alt toplam (<em>Subtotals</em>) yönetimini uygulayabileceksiniz.</li>
+            <li><strong>Slicer (Dilimleyici)</strong> türlerini (Tile/Button, Dropdown, Between, Hierarchy) ve <strong>Apply all slicers</strong> performans butonunu yapılandırabileceksiniz.</li>
+            <li><strong>Drill Down</strong> araç çubuğundaki 3 ayrı okun (<em>Drill mode, Go to next level, Expand all down one level</em>) farklı sonuçlarını ayırt edebileceksiniz.</li>
+            <li>Tek tıkla ürün/müşteri detayına inen bir <strong>Drill Through</strong> sayfası ve fareyle üzerine gelindiğinde mini grafik gösteren bir <strong>Report Page Tooltip</strong> sayfası oluşturabileceksiniz.</li>
+            <li><strong>Conditional Formatting</strong> (renk skalası, veri çubuğu, ikon ve DAX <em>Field value</em>) ile kârlılık uyarılarını anında görünür kılabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p>Üst düzey yöneticiler önce büyük resmi (KPI kartları ve trendler) görür; ancak bir anomali yakaladıklarında hemen şu soruyu sorarlar: <em>“Spor kategorisinin kâr marjı neden %31,07’de kaldı? Hangi ürün, hangi bölgede, hangi ayda marjı düşürdü?”</em> İşte bu “özetten detaya (Overview first, zoom and filter, then details-on-demand)” yolculuğunu sağlayan 6 araç bu modülün konusudur.</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Özellik</th><th>Ne İşe Yarar?</th><th>Proje Örneği</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Table</strong></td><td>Düz 2 boyutlu satır-sütun listesi (her sütun ayrı alan)</td><td>Sipariş detay listesi (<code>OrderID, OrderDate, CustomerName, LineTotal</code>)</td></tr>
+                <tr><td><strong>Matrix</strong></td><td>Excel PivotTable benzeri çok boyutlu hiyerarşik özet tablosu (Satır + Sütun + Değer)</td><td>Satır: <code>Category &gt; ProductName</code> • Sütun: <code>Year &gt; QuarterName</code> • Değer: <code>Satış, Marj %</code></td></tr>
+                <tr><td><strong>Drill Down</strong></td><td>Aynı görsel içinde hiyerarşi seviyeleri arasında aşağı/yukarı inme</td><td><code>2025 → Q1 → Şubat</code> veya <code>Elektronik → P004 Mouse</code></td></tr>
+                <tr><td><strong>Drill Through</strong></td><td>Bir veriye sağ tıklayıp filtresiyle birlikte özel bir detay sayfasına atlama</td><td><code>P013 - Kalem Seti</code>’ne sağ tık → <em>Ürün Detay</em> sayfası (tüm bölge/ay/indirim analizi)</td></tr>
+                <tr><td><strong>Report Page Tooltip</strong></td><td>Fareyle çubuğun üzerine gelince özel tasarlanmış küçük bir rapor sayfasının açılması</td><td>Bir bölgenin çubuğunun üzerine gelince o bölgenin mini aylık trendi + Top 3 ürünü görünür!</td></tr>
+                <tr><td><strong>Conditional Formatting</strong></td><td>Hücre rengini, veri çubuğunu, ikonunu veya yazı rengini sayıya/DAX’a göre dinamik biçimlendirme</td><td><code>Kâr Marjı % &gt;= %38</code> yeşil, <code>%33–%38</code> amber, <code>&lt; %33</code> kırmızı vurgusu</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Drill Down’daki 3 Farklı Okun Kritik Farkı!</summary>
+            <div class="accordion-body">
+              <ol>
+                <li><strong>Tek Aşağı Ok (↓ – Click to turn on Drill Down):</strong> Açıkken <strong>yalnızca tıkladığınız</strong> öğenin (ör. sadece <code>Ofis</code> kategorisinin) alt seviyesine iner (diğer 4 kategoriyi gizler).</li>
+                <li><strong>Çift Aşağı Ok (⇊ – Go to the next level in the hierarchy):</strong> Üst grubu (<code>Category</code>) tamamen kaldırıp tüm 26 ürünü düz listeler (<code>2024 Ocak</code> ile <code>2025 Ocak</code>’ı tek <code>Ocak</code> altında birleştirme tuzağına dikkat!).</li>
+                <li><strong>Çatallı Aşağı Ok (⑂ – Expand all down one level):</strong> Üst grubu <strong>koruyarak</strong> alt seviyeyi açar (<code>2024 Q1, 2024 Q2 ... 2025 Q4</code> veya <code>Ofis - Kalem Seti</code>). Zaman hiyerarşilerinde neredeyse her zaman bu 3. buton kullanılmalıdır!</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Drill Through ve Report Page Tooltip Kullanmalısınız?</h2></div>
+          <p>Yönetim sizden <em>“Her ürünün aylık grafiğini, bölge kırılımını ve indirim dağılımını da görmek istiyorum”</em> dediğinde, bunları ana dashboard’a sıkıştırırsanız sayfa kullanılamaz hâle gelir ve performans düşer. <strong>Report Page Tooltip</strong> en hızlı mikro-özeti tık bile gerektirmeden (hover ile) verirken; <strong>Drill Through</strong> derinlemesine incelemeyi ayrı, temiz bir detay sayfasına taşır. Ana sayfa hem sade hem ultra hızlı kalır.</p>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Kategori &amp; Ürün Kârlılığı sayfasındaki <strong>Matrix</strong> görselinde <code>Elektronik</code> satırının <code>%40,66</code> ile yemyeşil, <code>Spor</code> satırının <code>%31,07</code> ile turuncu/kırmızı renklendiğini (Conditional Formatting) gören Satış Direktörü, <code>Spor</code>’un yanındaki <code>+</code> simgesine tıklayıp alt ürünlere iner (Drill Down). Ardından en düşük marjlı ürüne sağ tıklayıp <strong>Drill through → Ürün Detay</strong> sayfasına atlayarak o ürünün hangi indirim oranlarıyla satıldığını 5 saniyede inceler.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>Kârlılık Matrisi Kurun (Matrix):</strong> Yeni bir <code>Ürün &amp; Kârlılık</code> sayfası açın → <strong>Matrix</strong> ekleyin → Rows: <code>DimProducts[Ürün Hiyerarşisi]</code> (<code>Category &gt; ProductName</code>), Columns: <code>DimCalendar[Year]</code> ve <code>DimCalendar[QuarterName]</code>, Values: <code>[Toplam Satış]</code>, <code>[Brüt Kâr]</code>, <code>[Kâr Marjı %]</code>, <code>[Kategori İçi Ürün Payı %]</code>. <em>Format &gt; Row headers &gt; +/- icons = On</em>.</li>
+            <li><strong>Conditional Formatting Uygulayın:</strong> Matrix’te Values alanındaki <code>[Kâr Marjı %]</code> okuna tıklayın → <strong>Conditional formatting &gt; Background color</strong> → Format style: <strong>Field value</strong> → Bölüm 7’deki <code>[Marj Renk Kodu]</code> DAX ölçüsünü seçin! Ayrıca <code>[Toplam Satış]</code> için <strong>Data bars = On</strong> açın.</li>
+            <li><strong>Report Page Tooltip Oluşturun:</strong>
+              <ul>
+                <li>Yeni sayfa açın, adını <code>TT_Ozet</code> yapın ve sağ tıklayıp <strong>Hide page</strong> ile gizleyin.</li>
+                <li><em>Format page &gt; Page information &gt; Allow use as tooltip = On</em>.</li>
+                <li><em>Canvas settings &gt; Type = Tooltip</em> (<code>320×240 px</code>).</li>
+                <li>İçine 1 başlık kartı (<code>[Seçili Kategori Başlığı]</code> veya dinamik ad), <code>[Brüt Kâr]</code> + <code>[Kâr Marjı %]</code> kartı ve mini aylık <code>Line Chart</code> koyun.</li>
+                <li>Ana sayfadaki <em>Bölgesel Satış</em> ve <em>Kategori Performansı</em> grafiklerini seçip <em>Format &gt; General &gt; Tooltips &gt; Type = Report page &gt; Page = TT_Ozet</em> bağlayın!</li>
+              </ul>
+            </li>
+            <li><strong>Drill Through Detay Sayfası Oluşturun:</strong>
+              <ul>
+                <li>Yeni sayfa açın: <code>Ürün Detay</code> (gizleyin).</li>
+                <li>Visualizations panelinin en altındaki <strong>Add drill-through fields here</strong> kutusuna <code>DimProducts[ProductLabel]</code> sürükleyin → Power BI sol üste otomatik bir <strong>Geri (←) Butonu</strong> ekler! <em>Keep all filters = On</em>.</li>
+                <li>Sayfaya seçili ürün başlığı, 4 KPI kartı, Aylık Satış/Kâr trendi ve Bölge/Kanal kırılım matrisi koyun.</li>
+                <li>Ana sayfadaki Top 5 Ürün çubuk grafiğinde <code>P013 - Kalem Seti</code>’ne sağ tıklayıp <strong>Drill through &gt; Ürün Detay</strong> ile test edin!</li>
+              </ul>
+            </li>
+            <li><strong>Modern Slicer ve Apply All Slicers:</strong> <code>DimCalendar[Year]</code> için <em>Slicer settings &gt; Style = Tile</em> (yatay buton görünümü), çoklu seçimli <code>DimRegions[RegionName]</code> için <em>Dropdown + Search</em> açın. Çok dilimleyicili ağır sayfalarda <code>Optimize &gt; Apply all slicers button</code> ekleyerek her tıkta gereksiz ara sorguları önleyebilirsiniz.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Matrix &amp; Conditional Formatting Örnek Çıktısı</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Kategori (Matrix Satırı)</th><th>Toplam Satış</th><th>Brüt Kâr</th><th>Kâr Marjı % (CF Renkli)</th><th>Durum İkonu</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Elektronik</td><td>22.989.562,26 TL</td><td>9.348.625,47 TL</td><td class="cell-fixed"><strong>%40,66</strong> (<code>#DCFCE7</code>)</td><td>🟢 Hedef Üstü</td></tr>
+                <tr><td>Kitap</td><td>10.932.259,74 TL</td><td>4.245.067,82 TL</td><td class="cell-fixed"><strong>%38,83</strong> (<code>#DCFCE7</code>)</td><td>🟢 Hedef Üstü</td></tr>
+                <tr><td>Ev ve Yaşam</td><td>17.603.205,14 TL</td><td>6.003.230,24 TL</td><td class="cell-warn"><strong>%34,10</strong> (<code>#FEF3C7</code>)</td><td>🟡 Orta Band</td></tr>
+                <tr><td>Ofis</td><td>23.662.110,06 TL</td><td>7.739.951,38 TL</td><td class="cell-error"><strong>%32,71</strong> (<code>#FEE2E2</code>)</td><td>🔴 İncele</td></tr>
+                <tr><td>Spor</td><td>23.883.247,39 TL</td><td>7.419.502,57 TL</td><td class="cell-error"><strong>%31,07</strong> (<code>#FEE2E2</code>)</td><td>🔴 İncele</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: DAX Tabanlı Conditional Formatting (Field Value)</h2></div>
+          <p>Sabit kural (<em>Rules</em>) yerine bir <strong>DAX renk ölçüsü</strong> yazıp <em>Field value</em> olarak bağlamak, aynı eşik mantığını tek yerden 10 farklı tablo ve grafikte tutarlı biçimde yönetmenizi sağlar:</p>
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX – Dinamik Kâr Marjı Arka Plan Renk Ölçüsü (Conditional Formatting)</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>Marj Renk Kodu =
+VAR Marj = [Kâr Marjı %]
+RETURN
+    SWITCH(
+        TRUE(),
+        ISBLANK( Marj ), BLANK(),
+        Marj >= 0.38, "#DCFCE7",   -- Yumuşak yeşil (Yüksek marj >= %38)
+        Marj >= 0.33, "#FEF3C7",   -- Yumuşak amber (Orta marj %33 - %37.99)
+        "#FEE2E2"                  -- Yumuşak kırmızı (Düşük marj < %33)
+    )
+
+-- Dinamik Drill Through Sayfa Başlığı:
+Ürün Detay Başlığı =
+VAR Urun = SELECTEDVALUE( DimProducts[ProductLabel], "Ürün Seçilmedi" )
+RETURN
+    "Ürün Performans Detayı: " & Urun</code></pre>
+          </div>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Ham Tablo (Biçimsiz &amp; Statik)</h4>
+              <ul>
+                <li>26 satır düz siyah-beyaz rakam → Düşük marjlı ürünleri bulmak için tek tek tüm sayıları okumak gerekir.</li>
+                <li>Tooltip sadece 2 satır siyah kutu metin gösterir.</li>
+                <li>Detay görmek için ana sayfaya 4 ekstra grafik sıkıştırılmış.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Etkileşimli Matrix + CF + Tooltip + Drill Through</h4>
+              <ul>
+                <li>Pastel DAX renk skalası ve Data Bars sayesinde <code>Elektronik (%40,66)</code> ve <code>Spor (%31,07)</code> 1 saniyede ayrışır.</li>
+                <li>Hover ile mini trendli <code>TT_Ozet</code> açılır; sağ tıkla <code>Ürün Detay</code> sayfasına atlanır.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Drill Down’da “Go to Next Level” (⇊) ile Yılları Birleştirmek:</strong> <code>Year &gt; MonthName</code> hiyerarşisinde <em>Go to next level</em>’a basarsanız <code>2024 Ocak</code> ile <code>2025 Ocak</code> tek <code>Ocak</code> sütununda toplanır! Ayları yıllarıyla ayrı görmek için her zaman <strong>Expand all down one level (⑂)</strong> kullanın.</li>
+            <li><strong>Tooltip ve Drill Through Sayfalarını Gizlemeyi Unutmak:</strong> Alt sayfa sekmelerinde <code>TT_Ozet</code> ve <code>Ürün Detay</code> açık kalırsa son kullanıcı bunlara boş filtreyle doğrudan tıklayıp anlamsız ekran görür → Daima <strong>Hide page</strong> yapın!</li>
+            <li><strong>Conditional Formatting’de Aşırı Koyu/Neon Renkler Kullanmak:</strong> Koyu kırmızı zemin üstüne siyah yazı okunmaz (WCAG kontrast ihlali). Daima yumuşak pastel arka plan (<code>#DCFCE7, #FEF3C7, #FEE2E2</code>) + koyu metin kullanın.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Field Value Ölçüsü Seçilemiyor (Gri Görünüyor):</strong> <code>Marj Renk Kodu</code> ölçüsü <code>Text</code> yerine yanlışlıkla sayısal tip döndürüyor olabilir (ör. bir dalda <code>0</code> yazılmışsa) → Tüm dalların metin HEX kodu veya <code>BLANK()</code> döndürdüğünden emin olun.</li>
+            <li><strong>Drill Through Seçeneği Sağ Tık Menüsünde Çıkmıyor:</strong> Ana grafikteki alan ile detay sayfasındaki Drill-through alanı <strong>aynı sütun</strong> olmalıdır (ör. ikisinde de <code>DimProducts[ProductLabel]</code>).</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 15.1 – Bölge Bazlı Matrix, YoY İkonları ve Müşteri Drill Through</span>
+            <p>1. Satırlarında <code>DimRegions[RegionName]</code>, sütunlarında <code>DimCalendar[Year]</code>, değerlerinde <code>[Toplam Satış]</code> ve <code>[YoY Büyüme %]</code> bulunan bir Matrix oluşturun.</p>
+            <p>2. <code>[YoY Büyüme %]</code> için <em>Conditional Formatting &gt; Icons</em> ekleyin (<code>&gt; 0</code> yeşil yukarı ok, <code>&lt; 0</code> kırmızı aşağı ok).</p>
+            <p>3. <code>DimCustomers[Segment]</code> üzerine çalışan bir Drill Through sayfası ekleyin ve <code>KOBİ</code> dilimine sağ tıklayarak <code>168</code> müşteri / <code>33.794.837,73 TL</code> değerini doğrulayın.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster</summary>
+            <div class="accordion-body">
+              <ol>
+                <li>Matrix’te 2024 sütununda <code>[YoY Büyüme %]</code> boş (<code>BLANK</code>) olduğu için ikon görünmez; yalnızca 2025 sütununda pozitif büyüyen bölgelerde yeşil ok, düşenlerde kırmızı ok belirir.</li>
+                <li><code>KOBİ</code> segmenti için Drill Through sayfasında şu altın referans rakamları doğrulanmalıdır: Toplam Satış <strong><code>33.794.837,73 TL</code></strong>, Brüt Kâr <strong><code>11.858.012,15 TL</code></strong>, Toplam Sipariş <strong><code>1.081</code></strong>, Toplam Müşteri <strong><code>168</code></strong>.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Expand all down one level (çatallı ok) üst seviyeyi (Year) koruyarak alt seviyeyi (Quarter/Month) açar; böylece 2024 Ocak ile 2025 Ocak birbirine karışmaz.">
+            <div class="quiz-q">1. <code>Year &gt; MonthName</code> hiyerarşisinde <code>2024 Ocak</code> ile <code>2025 Ocak</code>’ı birbirine karıştırmadan tüm ayları yıl bazında ayrı görmek için hangi Drill butonu kullanılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Go to the next level in the hierarchy (çift aşağı ok)</button>
+              <button class="quiz-opt" type="button">B) Drill up (yukarı ok)</button>
+              <button class="quiz-opt" type="button">C) Expand all down one level in the hierarchy (çatallı ok)</button>
+              <button class="quiz-opt" type="button">D) Sort ascending</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="DAX Field Value ile HEX renk döndüren tek bir ölçü oluşturulduğunda, iş kuralları değiştiğinde yalnızca o ölçüyü güncelleyerek tüm tablo ve grafiklerdeki renkler anında senkronize olur.">
+            <div class="quiz-q">2. Conditional Formatting’de sabit kural (Rules) yerine DAX <strong>Field value</strong> kullanmanın en büyük avantajı nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Karmaşık iş kurallarını tek bir merkezi DAX ölçüsünde yönetip birden fazla görselde tutarlı biçimde yeniden kullanabilmek</button>
+              <button class="quiz-opt" type="button">B) CSV dosyasının rengini değiştirmek</button>
+              <button class="quiz-opt" type="button">C) Slicer ihtiyacını kaldırmak</button>
+              <button class="quiz-opt" type="button">D) Yalnızca Pie Chart’ta çalışması</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Drill Through ve Report Page Tooltip sayfaları kullanıcının doğrudan boş filtreyle açmaması için gizlenmeli (Hide page), yalnızca sağ tık veya hover ile tetiklenmelidir.">
+            <div class="quiz-q">3. Oluşturduğunuz <code>TT_Ozet</code> (Report Page Tooltip) ve <code>Ürün Detay</code> (Drill Through) sayfaları sayfa sekmelerinde neden <strong>Hide page</strong> yapılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Gizlenmezlerse DAX formülleri hata verir</button>
+              <button class="quiz-opt" type="button">B) Kullanıcıların bu bağlamsal sayfaları doğrudan boş filtreyle açmasını önleyip yalnızca hover / sağ tık akışıyla erişilmesini sağlamak için</button>
+              <button class="quiz-opt" type="button">C) Dosya boyutunu yarıya indirmek için</button>
+              <button class="quiz-opt" type="button">D) Power BI Desktop gizlenmeyen Tooltip’leri siler</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Detay keşif araçlarımızı (Matrix, Drill, Tooltip, Conditional Formatting) kurduk. <strong>Modül 16</strong>’da profesyonel bir raporun ince mühendislik detaylarını tamamlayacağız: <strong>Görsel başlıkları (Title &amp; Visual Header), Matrix satır başlıklarının yatay kaydırmada sabitlenmesi (<code>Layout &gt; Freeze &gt; Row headers</code>), sütun genişliği sabitleme, filtre kilitleme/gizleme, Sync Slicers ve <code>Edit interactions</code> yönetimi!</strong></p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/visuals/desktop-matrix-visual" target="_blank" rel="noopener noreferrer">Microsoft Learn – Create a matrix visual in Power BI</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-drillthrough" target="_blank" rel="noopener noreferrer">Microsoft Learn – Set up drillthrough in Power BI reports</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-tooltips" target="_blank" rel="noopener noreferrer">Microsoft Learn – Create report tooltip pages in Power BI</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-conditional-table-formatting" target="_blank" rel="noopener noreferrer">Microsoft Learn – Apply conditional table formatting in Power BI</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-14-dashboard-tasarimi-ve-etkilesimler.html">← Modül 14: Dashboard Tasarımı</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-16-baslik-sabitleme-filtre-ve-etkilesim-yonetimi.html">Modül 15’i Tamamla ve Modül 16’ya Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

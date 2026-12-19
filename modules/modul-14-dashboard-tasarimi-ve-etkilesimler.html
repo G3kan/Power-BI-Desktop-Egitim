@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 14: Dashboard Tasarımı ve Etkileşimler | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="14">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 4 • Görselleştirme &amp; Dashboard</span>
+            <span class="badge badge-info">Modül 14 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 60 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 13</span>
+          </div>
+          <h1>Modül 14: Dashboard Tasarımı ve Etkileşimler</h1>
+          <p class="hero-lead">10 zorunlu yönetim metriğini Z-okuma düzeni, kurumsal renk teması (JSON), <strong>Bookmarks</strong>, <strong>Selection Pane</strong> ve <strong>Buttons</strong> ile etkileşimli, karar odaklı bir Yönetim Dashboard’una dönüştürün.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Z-Okuma Düzeni</strong>, <strong>5 Saniye Kuralı</strong>, görsel hiyerarşi ve beyaz boşluk (<em>Whitespace</em>) ilkeleriyle temiz bir 16:9 (<code>1280×720</code>) yönetim sayfası tasarlayabileceksiniz.</li>
+            <li>Tüm 10 zorunlu yönetim bileşenini (5 KPI + Aylık Trend + Bölgesel Satış + En Çok Satan Ürünler + Kategori Performansı + Müşteri Segmentleri) tek bir tutarlı sayfada konumlandırabileceksiniz.</li>
+            <li>Kurumsal renk paletini <strong>JSON Theme</strong> dosyasıyla tüm rapora tek seferde uygulayabileceksiniz.</li>
+            <li><strong>Bookmarks (Yer İşaretleri)</strong>, <strong>Selection Pane (Seçim Paneli)</strong> ve <strong>Buttons (Düğmeler)</strong> kullanarak “Filtreleri Sıfırla” ve “Satış ↔ Kârlılık Görünümü Değiştirici” etkileşimlerini inşa edebileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama: Yönetim Dashboard’u Mimarisi</h2></div>
+          <p>İyi bir yönetim rapor sayfası <strong>3 katmanlı Z-Okuma (Sol-Üst → Sağ-Üst → Orta → Alt)</strong> hiyerarşisiyle okunur: Üst şeritte genel özet KPI’lar ve küresel filtreler (Slicer), orta şeritte ana zaman trendi ve coğrafi/kategori kırılımları, alt şeritte ise en çok satan ürünler ve segment detayı yer alır.</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart TB
+    HDR["ÜST ŞERİT: Başlık • Yıl / Kanal / Durum Slicer'ları • [Filtre Sıfırla] Butonu • [Satış | Kârlılık] Seçici"]
+    KPI["KPI ŞERİDİ (Card New): Toplam Satış (99,07M) | Toplam Sipariş (3.198) | Toplam Müşteri (500) | Brüt Kâr (34,76M) | Kâr Marjı (%35,08)"]
+    MID1["ORTA SOL (%60): Aylık Satış Trendi (Line Chart • 2024 vs 2025)"]
+    MID2["ORTA SAĞ (%40): Bölgesel Satış (Clustered Bar • 8 Bölge)"]
+    BOT1["ALT SOL (%35): En Çok Satan 5 Ürün (Top 5 Bar)"]
+    BOT2["ALT ORTA (%40): Kategori Performansı (Combo: Ciro + Marj %)"]
+    BOT3["ALT SAĞ (%25): Müşteri Segmentleri (Donut • 3 Segment)"]
+
+    HDR --> KPI
+    KPI --> MID1
+    KPI --> MID2
+    MID1 --> BOT1
+    MID1 --> BOT2
+    MID2 --> BOT3
+            </div>
+            <p class="diagram-caption">Şekil 14.1 – 10 zorunlu yönetim bileşenini kapsayan 16:9 Yönetim Dashboard’u yerleşim planı.</p>
+          </div>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Bookmarks + Selection Pane + Buttons Üçlüsü</summary>
+            <div class="accordion-body">
+              <ul>
+                <li><strong>Selection Pane (<code>View &gt; Selection</code>):</strong> Sayfadaki her görseli listeler; anlamlı isim vermenizi (<code>cht_AylikTrend</code>) ve göz simgesiyle (👁️) gizleyip göstermenizi sağlar.</li>
+                <li><strong>Bookmarks (<code>View &gt; Bookmarks</code>):</strong> Sayfanın o anki fotoğrafını çeker: aktif filtreler (<em>Data</em>), hangi görsellerin görünür/gizli olduğu (<em>Display</em>) ve aktif sayfa (<em>Current page</em>).</li>
+                <li><strong>Buttons (<code>Insert &gt; Buttons</code>):</strong> Kullanıcının tıklayarak belirli bir Bookmark’ı tetiklemesini (<code>Action &gt; Type = Bookmark</code>) sağlar (Power BI Desktop içinde test etmek için <strong><code>Ctrl + Tık</code></strong> yapılır!).</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Bookmarks, Buttons ve Tema Standardı Gereklidir?</h2></div>
+          <ul>
+            <li><strong>Bilişsel Aşırı Yüklenme Sorunu:</strong> Bir sayfaya 15–20 grafik sığdırmak hem kullanıcıyı boğar hem de her tıklamada 20 DAX sorgusu tetikleyerek raporu yavaşlatır. Bookmarks + Buttons ile aynı görsel alanında <em>Satış Trendi</em> ile <em>Kârlılık Trendi</em> arasında geçiş yaparak sayfa başına görsel sayısını <strong>6–8</strong> aralığında tutarsınız.</li>
+            <li><strong>Filtre Sıfırlama İhtiyacı:</strong> Yönetici 4 farklı Slicer’a ve 2 grafiğe tıkladıktan sonra başa dönmek için tek tek temizlemek yerine tek bir <strong>“Filtreleri Sıfırla”</strong> butonuna basar.</li>
+            <li><strong>Görsel Tutarlılık:</strong> 10 görselin yazı tipini ve rengini tek tek değiştirmek yerine tek bir JSON tema dosyasıyla tüm raporda kurumsal kimlik ve WCAG AA erişilebilir kontrast sağlanır.</li>
+          </ul>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Genel Müdür pazartesi toplantısında dashboard’u yansıtıyor: Önce üstteki <code>OrderStatus</code> dilimleyicisinden <strong><code>Tamamlandı</code></strong>’yı seçiyor; tüm 5 KPI kartı anında <code>76,69M TL | 2.487 Sipariş | 499 Müşteri | 26,90M TL Brüt Kâr | %35,08 Marj</code> değerlerine güncelleniyor. Ardından <strong>“Kârlılık Görünümü”</strong> butonuna tıklayarak satış trend grafiğinin yerine <em>Brüt Kâr Trendi</em>’ni getiriyor ve toplantı bitiminde <strong>“Sıfırla”</strong> butonuyla tüm filtreleri tek tıkla varsayılana döndürüyor.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>Tuval ve Arka Planı Hazırlayın:</strong> Boş tuvale tıklayın → <em>Format page &gt; Canvas background</em>: yumuşak açık gri (<code>#F1F5F9</code>, Transparency <code>%0</code>). Her görselin arka planını beyaz (<code>#FFFFFF</code>), 8px yuvarlatılmış köşe (<em>Rounded corners = 8px</em>) ve ince sınır (<code>#E2E8F0</code>) yapın; kartlar arka plandan tertemiz ayrışır!</li>
+            <li><strong>Özel JSON Tema Yükleyin:</strong> <code>View &gt; Themes &gt; Browse for themes</code> ile Bölüm 7’deki <code>kurumsal-tema.json</code> dosyasını içe aktarın.</li>
+            <li><strong>Hizalama ve Dağıtım (Alignment):</strong> <code>View &gt; Gridlines</code> ve <strong>Snap to grid</strong>’i açın. Birden fazla görseli seçip <code>Format &gt; Align &gt; Align top</code> ve <code>Distribute horizontally</code> ile piksel hassasiyetinde hizalayın.</li>
+            <li><strong>“Filtreleri Sıfırla” Bookmark ve Butonu Kurun:</strong>
+              <ul>
+                <li>Tüm dilimleyicileri temiz (seçimsiz) hâle getirin.</li>
+                <li><code>View &gt; Bookmarks &gt; Add</code> → adını <code>BM_FiltreSifirla</code> yapın.</li>
+                <li>Bookmark’ın yanındaki <code>...</code> menüsünde <strong>Data: Açık</strong>, <strong>Display: Kapalı</strong>, <strong>Current page: Açık</strong> seçin (böylece yalnızca filtreleri sıfırlar, görünüm seçimini bozmaz!).</li>
+                <li><code>Insert &gt; Buttons &gt; Reset</code> ekleyin → <em>Action = On</em>, <em>Type = Bookmark</em>, <em>Bookmark = BM_FiltreSifirla</em>.</li>
+              </ul>
+            </li>
+            <li><strong>Görünüm Değiştirici (Satış ↔ Kârlılık):</strong>
+              <ul>
+                <li><code>View &gt; Selection</code> panelini açın; <code>cht_AylikSatis</code> ve aynı konuma yerleştirdiğiniz <code>cht_AylikKar</code> görsellerini adlandırın.</li>
+                <li><code>cht_AylikKar</code>’ı gizleyip <code>BM_SatisGorunumu</code> ekleyin (<strong>Data: Kapalı!</strong> Display: Açık — böylece kullanıcının seçtiği Yıl/Bölge filtresi görünüm değiştirirken silinmez!).</li>
+                <li>Tersini yapıp <code>BM_KarGorunumu</code> ekleyin (yine <strong>Data: Kapalı</strong>).</li>
+                <li><code>Insert &gt; Buttons &gt; Navigator &gt; Bookmark navigator</code> ekleyip yalnızca bu 2 görünüm yer işaretini gruplayın!</li>
+              </ul>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Dashboard Açılış Durumu Mutabakatı</h2></div>
+          <p><code>BM_FiltreSifirla</code> tıklandığında (tüm temiz veriler açıkken) ve <code>OrderStatus = "Tamamlandı"</code> seçildiğinde KPI şeridinde görmeniz gereken kesin rakamlar:</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>KPI Kartı</th><th>Varsayılan (Tüm Temiz Siparişler)</th><th><code>OrderStatus = "Tamamlandı"</code></th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Toplam Satış</td><td><code>99.070.384,59 TL</code></td><td><code>76.692.814,56 TL</code></td></tr>
+                <tr><td>Toplam Sipariş</td><td><code>3.198</code></td><td><code>2.487</code></td></tr>
+                <tr><td>Toplam Müşteri</td><td><code>500</code></td><td><code>499</code></td></tr>
+                <tr><td>Brüt Kâr</td><td><code>34.756.377,48 TL</code></td><td><code>26.903.411,20 TL</code></td></tr>
+                <tr><td>Kâr Marjı %</td><td><code>%35,08</code></td><td><code>%35,08</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: Kurumsal JSON Tema Dosyası</h2></div>
+          <p>Power BI Desktop’ta renk paletini (renk körlüğü dostu, yüksek kontrastlı) ve varsayılan yazı tiplerini tek bir JSON dosyasıyla tüm rapora uygulayabilirsiniz:</p>
+          <div class="code-block" data-lang="JSON">
+            <div class="code-header"><span>kurumsal-tema.json – Power BI Desktop Özel Tema</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>{
+  "name": "Perakende Yonetim Temasi",
+  "dataColors": [
+    "#1D4ED8",
+    "#D97706",
+    "#0F766E",
+    "#7C3AED",
+    "#BE123C",
+    "#475569"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#0F172A",
+  "tableAccent": "#1D4ED8",
+  "good": "#15803D",
+  "neutral": "#D97706",
+  "bad": "#B91C1C",
+  "textClasses": {
+    "title": { "fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#0F172A" },
+    "callout": { "fontFace": "Segoe UI Bold", "fontSize": 22, "color": "#0F172A" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 10, "color": "#475569" }
+  }
+}</code></pre>
+          </div>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması: Bookmark “Data” Ayarı Farkı</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Hatalı Bookmark (Görünüm Değiştiricide Data: Açık)</h4>
+              <p>Yönetici <code>Yıl = 2025</code> ve <code>Bölge = Kıbrıs</code> seçip <em>“Kârlılık Görünümü”</em> butonuna bastığında tüm filtreler aniden sıfırlanır! Kullanıcı sinirlenir ve rapora güvenini kaybeder.</p>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Doğru Bookmark (Data: Kapalı, Display: Açık)</h4>
+              <p>Görünüm değiştirici buton yalnızca ilgili grafikleri gösterip gizler; kullanıcının aktif <code>2025 + Kıbrıs</code> seçimi korunarak doğrudan Kıbrıs’ın 2025 kârlılık trendini gösterir!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Bookmark’ı Oluşturduktan Sonra <code>Update</code> Etmeyi Unutmak:</strong> Selection panelinde yeni bir görsel ekleyip gizlediğinizde eski Bookmark bunu otomatik öğrenmez; Bookmark yanındaki <code>... &gt; Update</code> tıklanmalıdır!</li>
+            <li><strong>Sayfayı Gökkuşağına Çevirmek:</strong> Her grafikte farklı 10 renk kullanmak yerine ana metrikte tek baskın marka rengi (<code>#1D4ED8</code>), vurgularda ikincil renk (<code>#D97706</code>) ve iyi/kötü sinyallerinde yalnızca yeşil/kırmızı kullanın.</li>
+            <li><strong>Selection Pane’de Görselleri Adlandırmamak:</strong> 12 tane <code>Card</code>, <code>Chart</code>, <code>Shape</code> satırı arasında Bookmark yönetmek kâbusa döner; daima <code>kpi_AnaKart</code>, <code>cht_AylikSatis</code> gibi adlandırın.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Desktop’ta Butona Tıklayınca Çalışmıyor:</strong> Power BI Desktop’ta tasarım modunda olduğunuz için butonlar tek tıkla seçilir, çalıştırmak için <strong><code>Ctrl + Tık</code></strong> gerekir.</li>
+            <li><strong>Bookmark Çakışması:</strong> Tüm sayfa yerine yalnızca belirli 2 grafiği etkilemek için Bookmark menüsünde <strong>Selected visuals</strong> modunu seçip sadece o 2 grafiği seçiliyken <em>Update</em> edin!</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 14.1 – 10 Bileşenli Yönetici Özeti ve Akıllı Filtre Sıfırlama</span>
+            <p>1. <code>Yönetici Özeti</code> sayfasında Şekil 14.1’deki tüm 10 bileşeni (5 KPI + 5 grafik) ve 3 Slicer’ı (<code>Year</code>, <code>SalesChannel</code>, <code>OrderStatus</code>) 16:9 tuvale hizalayın.</p>
+            <p>2. <code>BM_FiltreSifirla</code> (Data: On, Display: Off) ve <code>BM_Satis / BM_Kar</code> (Data: Off, Display: On, Selected visuals) yer işaretlerini butonlara bağlayın ve <code>Ctrl + Tık</code> ile test edin.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (Test Kontrol Listesi)</summary>
+            <div class="accordion-body">
+              <ol>
+                <li><code>Year = 2025</code> ve <code>SalesChannel = "Web"</code> seçin.</li>
+                <li><em>Kârlılık Görünümü</em> butonuna <code>Ctrl + Tık</code> yapın → Yalnızca trend grafiği Brüt Kâr’a geçmeli, <code>2025 + Web</code> seçimi <strong>bozulmamalıdır</strong>!</li>
+                <li><em>Filtreleri Sıfırla</em> butonuna <code>Ctrl + Tık</code> yapın → <code>2025 + Web</code> sıfırlanıp KPI kartları tekrar <code>99.070.384,59 TL</code> ve <code>3.198</code> sipariş göstermelidir.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Data kapalı (Off) ve Display açık (On) bırakıldığında Bookmark yalnızca görsel görünürlüğünü değiştirir, kullanıcının aktif dilimleyici/filtre seçimlerine dokunmaz.">
+            <div class="quiz-q">1. Kullanıcının seçtiği Yıl ve Bölge filtrelerini bozmadan sadece <em>Satış Grafiği ↔ Kâr Grafiği</em> geçişi yapan bir Bookmark’ta hangi ayar yapılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Data: Açık, Display: Kapalı</button>
+              <button class="quiz-opt" type="button">B) Data: Kapalı, Display: Açık (tercihen Selected visuals)</button>
+              <button class="quiz-opt" type="button">C) Her ikisi de kapalı</button>
+              <button class="quiz-opt" type="button">D) Current page: Kapalı, Data: Açık</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Power BI Desktop düzenleme ortamında tek tıklama görseli/butonu seçer; butonun Action (Bookmark/Sayfa geçişi) özelliğini tetiklemek için Ctrl + Tık yapılır.">
+            <div class="quiz-q">2. Power BI Desktop içinde eklediğiniz bir “Filtreleri Sıfırla” butonunu test etmek için nasıl tıklamalısınız?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) <code>Ctrl + Sol Tık</code></button>
+              <button class="quiz-opt" type="button">B) Çift sol tık</button>
+              <button class="quiz-opt" type="button">C) Sağ tık → Refresh</button>
+              <button class="quiz-opt" type="button">D) Sadece F5 tuşu</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Filtre sıfırlama yer işaretinde Data açık olmalı (temiz filtre durumunu geri yüklemek için), Display ise kapalı olmalı (kullanıcının açık görünüm sekmesini bozmamak için).">
+            <div class="quiz-q">3. “Tüm Filtreleri Sıfırla” Bookmark’ı oluşturulurken hangi seçenek mutlaka <strong>Açık (Checked)</strong> olmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Sadece Selected visuals</button>
+              <button class="quiz-opt" type="button">B) Auto date/time</button>
+              <button class="quiz-opt" type="button">C) Data (Veri)</button>
+              <button class="quiz-opt" type="button">D) Query Folding</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Ana Yönetici Özeti sayfamız tasarım ve navigasyon olarak ayağa kalktı! <strong>Modül 15</strong>’te derin keşif araçlarına geçiyoruz: <strong>Matrix, Table, Slicer, Drill Down, Drill Through detay sayfası, Report Page Tooltip ve DAX tabanlı Conditional Formatting</strong>.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-bookmarks" target="_blank" rel="noopener noreferrer">Microsoft Learn – Create report bookmarks in Power BI Desktop</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-buttons" target="_blank" rel="noopener noreferrer">Microsoft Learn – Create buttons in Power BI reports</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-report-themes" target="_blank" rel="noopener noreferrer">Microsoft Learn – Use report themes in Power BI Desktop (JSON)</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-13-power-bi-gorsellestirmeleri.html">← Modül 13: Power BI Görselleştirmeleri</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-15-matris-tablo-slicer-drill-tooltip-cf.html">Modül 14’ü Tamamla ve Modül 15’e Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

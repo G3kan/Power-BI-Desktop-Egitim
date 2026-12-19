@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 13: Power BI Görselleştirmeleri | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="13">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 4 • Görselleştirme &amp; Dashboard</span>
+            <span class="badge badge-info">Modül 13 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 45 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 12</span>
+          </div>
+          <h1>Modül 13: Power BI Görselleştirmeleri</h1>
+          <p class="hero-lead">Her iş sorusu için doğru grafik türünü bilimsel görsel algı kurallarına göre seçmeyi, 10 temel yönetim metriğimizi (KPI kartları, aylık trend, bölgesel satış, Top 5 ürün, kategori kombo grafiği, segment dağılımı) Power BI Desktop’ta oluşturmayı öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li>Veri türüne ve yönetimin sorduğu soruya göre (<em>Trend, Karşılaştırma, Parça-Bütün, Korelasyon, Coğrafya, KPI</em>) en doğru Power BI görselini seçebileceksiniz.</li>
+            <li><strong>Card (New)</strong>, <strong>Line Chart</strong>, <strong>Clustered Bar Chart</strong>, <strong>Line and Clustered Column (Combo) Chart</strong>, <strong>Donut Chart</strong>, <strong>Scatter Chart</strong> ve <strong>Map</strong> görsellerini biçimlendirip yapılandırabileceksiniz.</li>
+            <li>Pasta (Pie/Donut) grafiklerinin neden 4’ten fazla kategoride (ör. 8 bölgede) kullanılmaması gerektiğini ve yerine yatay çubuk grafiğin avantajını açıklayabileceksiniz.</li>
+            <li>Her görselde Top N filtresi, veri etiketleri (<em>Data labels</em>), eksen biçimlendirme ve sıfır başlangıç kuralını doğru uygulayabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama: Görsel Seçim Matrisi</h2></div>
+          <p>Veri görselleştirme bir “süsleme” işi değil, <strong>bilişsel yükü (cognitive load) azaltma mühendisliğidir</strong>. İnsan gözü uzunluk ve konum farklarını (çubuk/çizgi grafik) milimetrik hassasiyetle okurken, açıları ve alanları (pasta grafik, 3B şekiller) okumakta zorlanır.</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Yönetim Sorusu</th><th>Seçilen Görsel</th><th>Neden Bu Görsel?</th><th>Proje Verimizdeki Çıktı</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>“Genel durumumuz tek bakışta ne?”</td>
+                  <td><strong>Card (New)</strong></td>
+                  <td>5 KPI’yı tek kapsayıcıda, alt referans etiketi (YoY % / Gerçekleşen) ile minimal ve hızlı sunar.</td>
+                  <td>Satış <code>99,07M TL</code>, Sipariş <code>3.198</code>, Müşteri <code>500</code>, Kâr <code>34,76M TL</code>, Marj <code>%35,08</code></td>
+                </tr>
+                <tr>
+                  <td>“Satışlar aylara göre nasıl değişiyor?”</td>
+                  <td><strong>Line Chart</strong></td>
+                  <td>Zaman serisindeki sürekliliği, zirveleri (Şubat 2025: <code>5,53M</code>) ve düşüşleri en net çizgi eğimi gösterir.</td>
+                  <td>24 aylık trend (<code>2024-01</code> – <code>2025-12</code>) + geçen yıl kıyas çizgisi</td>
+                </tr>
+                <tr>
+                  <td>“Hangi bölgeler önde?”</td>
+                  <td><strong>Clustered Bar Chart</strong> (Yatay)</td>
+                  <td>8 bölge var ve <em>Güneydoğu Anadolu</em> gibi uzun isimler yatay çubukta kırılmadan soldan sağa okunur.</td>
+                  <td>Kıbrıs <code>14,97M</code> → Marmara <code>9,54M</code> sıralı bar</td>
+                </tr>
+                <tr>
+                  <td>“En çok satan 5 ürün hangisi?”</td>
+                  <td><strong>Clustered Bar Chart + Top N=5</strong></td>
+                  <td>Azalan sıralı yatay çubuk liderleri anında ayırır; 26 ürünün tamamı grafiği boğmaz.</td>
+                  <td><code>P013 Kalem Seti (7,93M)</code>, <code>P015 Masa</code>, <code>P004 Mouse</code>, <code>P019</code>, <code>P020</code></td>
+                </tr>
+                <tr>
+                  <td>“Ciro lideri kategori en kârlı mı?”</td>
+                  <td><strong>Line &amp; Clustered Column (Combo)</strong></td>
+                  <td>İki farklı ölçeği (TL ciro = sol eksen sütun, % kâr marjı = sağ eksen çizgi) tek bakışta kıyaslar!</td>
+                  <td>Spor en yüksek ciro (<code>23,88M</code>, marj <code>%31,07</code>); Elektronik en yüksek marj (<code>%40,66</code>)!</td>
+                </tr>
+                <tr>
+                  <td>“Müşteri segment payları nasıl?”</td>
+                  <td><strong>Donut Chart</strong></td>
+                  <td>Yalnızca <strong>3 segment</strong> olduğu için parça-bütün oranı temizce okunur (4+ kategoride asla kullanılmaz).</td>
+                  <td>KOBİ <code>%34,11</code> • Bireysel <code>%33,53</code> • Kurumsal <code>%32,36</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Doğru Görsel Seçimi Stratejik Kararı Değiştirir?</h2></div>
+          <p>Kategori analizimize bakın: Eğer sadece tek bir çubuk grafikle ciroya baksaydınız yönetim <em>“Spor kategorisi 23,88M TL ile şampiyon!”</em> deyip geçerdi. Ancak <strong>Combo Chart</strong> ile ikinci eksene <code>[Kâr Marjı %]</code> çizgisini eklediğinizde gözle görülür kritik bir stratejik bulgu ortaya çıkar: <strong>Elektronik kategorisi (22,99M TL) ciroda 3. olsa da <code>%40,66</code> marj ile <code>9,35M TL</code> Brüt Kâr üreterek şirketin açık ara en kârlı kategorisidir</strong> (Spor’un <code>7,42M TL</code> kârından ₺1,93M daha fazla!). Doğru görsel seçimi gizli içgörüyü saniyeler içinde görünür kılar.</p>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Bir analist 8 bölgeyi (<em>Kıbrıs, Karadeniz, Güneydoğu Anadolu, İç Anadolu, Ege, Akdeniz, Doğu Anadolu, Marmara</em>) pasta grafiğe koyduğunda dilimler neredeyse eşit (<code>%9,6 – %15,1</code> arası) olduğu için hangisinin 2., hangisinin 4. olduğunu gözle ayırt etmek imkânsızlaşır; etiketler üst üste biner. Aynı veriyi <strong>büyükten küçüğe sıralı yatay Clustered Bar Chart</strong>’a çevirdiğimizde yönetici 2 saniyede Kıbrıs’ın lider (<code>14,97M</code>), Marmara’nın son sırada (<code>9,54M</code>) olduğunu görür ve aksiyon alır.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>KPI Şeridi — Card (New) Görseli:</strong> Visualizations panelinden <strong>Card (new)</strong> seçin. <em>Data</em> alanına sırasıyla <code>[Toplam Satış]</code>, <code>[Toplam Sipariş]</code>, <code>[Toplam Müşteri]</code>, <code>[Brüt Kâr]</code> ve <code>[Kâr Marjı %]</code> ölçülerinin beşini birden ekleyin (5 ayrı kart yerine tek Card (new) görseli hem hizalamayı mükemmelleştirir hem de sayfadaki görsel/DAX sorgu sayısını azaltır!). <em>Format &gt; Layout &gt; Arrangement = Single row</em>.</li>
+            <li><strong>Aylık Satış Trendi — Line Chart:</strong> <code>X-axis = DimCalendar[YearMonth]</code> (veya <code>MonthName</code> + Legend: <code>Year</code> — 2024 ve 2025’i üst üste kıyaslamak için <em>MonthName + Legend: Year</em> harikadır!), <code>Y-axis = [Toplam Satış]</code>. <em>Format &gt; Lines &gt; Markers = On</em>.</li>
+            <li><strong>Bölgesel Satış — Clustered Bar Chart:</strong> <code>Y-axis = DimRegions[RegionName]</code>, <code>X-axis = [Toplam Satış]</code>. Sağ üst <code>...</code> → <strong>Sort axis &gt; Toplam Satış &gt; Sort descending</strong>. <em>Data labels = On</em>, <em>X-axis = Off</em> (etiketler zaten açık olduğu için çift bilgi/görsel gürültü kaldırılır).</li>
+            <li><strong>En Çok Satan 5 Ürün — Clustered Bar Chart + Top N:</strong> <code>Y-axis = DimProducts[ProductLabel]</code>, <code>X-axis = [Toplam Satış]</code>. <strong>Filters</strong> panelinde <code>ProductLabel</code>’ı genişletin → Filter type: <strong>Top N</strong> → Show items: <code>Top 5</code> → By value: <code>[Toplam Satış]</code> → <strong>Apply filter</strong>.</li>
+            <li><strong>Kategori Performansı — Line and Clustered Column Chart:</strong> <code>X-axis = DimProducts[Category]</code>, <code>Column y-axis = [Toplam Satış]</code>, <code>Line y-axis = [Kâr Marjı %]</code>. <em>Secondary y-axis</em> aralığını <code>0% – 50%</code> ayarlayarak çizgiyi sütunların üstünde net okuyun.</li>
+            <li><strong>Müşteri Segmentleri — Donut Chart:</strong> <code>Legend = DimCustomers[Segment]</code>, <code>Values = [Toplam Satış]</code>. <em>Detail labels = Category, percent of total</em> → <em>Legend = Off</em> (etiket dilim yanındaysa efsaneyi kapatmak alan kazandırır!).</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: En Çok Satan 5 Ürün &amp; Segment Referansı</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Sıra</th><th>Top 5 Ürün (<code>ProductLabel</code>)</th><th>Toplam Satış (TL)</th><th>Brüt Kâr (TL)</th><th>Satış Adedi</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>#1</td><td><code>P013 - Kalem Seti</code></td><td>7.928.096,85</td><td>2.943.720,31</td><td>1.054</td></tr>
+                <tr><td>#2</td><td><code>P015 - Masa</code></td><td>6.584.869,80</td><td>1.885.868,20</td><td>985</td></tr>
+                <tr><td>#3</td><td><code>P004 - Mouse</code></td><td>6.547.090,79</td><td>3.000.694,04</td><td>923</td></tr>
+                <tr><td>#4</td><td><code>P019 - Koşu Ayakkabısı</code></td><td>6.535.939,65</td><td>1.862.936,91</td><td>994</td></tr>
+                <tr><td>#5</td><td><code>P020 - Matara</code></td><td>6.279.247,77</td><td>1.875.730,61</td><td>919</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Müşteri Segmentleri Referansı:</strong> <code>KOBİ: 33.794.837,73 TL (%34,11)</code> • <code>Bireysel: 33.217.741,27 TL (%33,53)</code> • <code>Kurumsal: 32.057.805,59 TL (%32,36)</code>.</p>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: Görsel Sorgu Üretimi ve Veri Kategorisi</h2></div>
+          <ul>
+            <li><strong>Her Görsel Bir DAX Sorgusudur:</strong> Report view’a eklediğiniz her görsel arka planda Semantic Model’e bir <code>SUMMARIZECOLUMNS(...)</code> DAX sorgusu gönderir. 5 ayrı klasik Card yerine tek bir <strong>Card (new)</strong> görseline 5 ölçü koymak, 5 ayrı görsel çizim yükünü <strong>tek bir konteynere</strong> indirger!</li>
+            <li><strong>Sıfır Taban Kuralı (Zero Baseline):</strong> Çubuk/sütun grafiklerde Y/X ekseni her zaman <strong>0’dan</strong> başlamalıdır. 8 bölgenin eksenini 9 milyon TL’den başlatırsanız Kıbrıs (<code>14,97M</code>) Marmara’nın (<code>9,54M</code>) 10 katı büyükmüş gibi yanıltıcı (chart junk) görünür!</li>
+            <li><strong>Harita Görsellerinde Belirsizlik Önleme:</strong> <code>DimCustomers[City]</code> tek başına haritaya atıldığında dünyada aynı adlı başka şehirlerle karışabilir; Power Query’de <code>[City] &amp; ", Türkiye"</code> birleşik alanı üretip <em>Data category = Place</em> ayarlamak harita doğruluğunu %100’e çıkarır.</li>
+          </ul>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Kötü Görselleştirme</h4>
+              <ul>
+                <li>8 bölge <strong>Pie Chart</strong>’ta → Dilimler ayırt edilemiyor.</li>
+                <li>26 ürünün hepsi dikey sütun grafikte → Alt etiketler 45° eğik ve kesik.</li>
+                <li>Hem eksen rakamları hem veri etiketleri açık + kılavuz çizgileri koyu → Yüksek görsel gürültü.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Profesyonel Görselleştirme</h4>
+              <ul>
+                <li>8 bölge <strong>sıralı yatay Bar Chart</strong>’ta → 2 saniyede okunur.</li>
+                <li><strong>Top 5</strong> ürün filtresi + temiz veri etiketleri (eksen gizli).</li>
+                <li>Kategori <strong>Combo Chart</strong> ile ciro (sütun) ve kâr marjı % (çizgi) tek grafikte!</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Çok Kategorili Veride Pasta/Halka Grafik Kullanmak:</strong> 5’ten fazla kategoride Pie/Donut grafiği asla kullanmayın.</li>
+            <li><strong>Sırasız Çubuk Grafikler:</strong> Bölgeleri veya ürünleri alfabetik sıralı bırakmak yerine daima ölçü değerine göre <em>Sort descending</em> yapın.</li>
+            <li><strong>Grafik Başlıklarını Varsayılan Bırakmak:</strong> <em>“Toplam Satış by RegionName”</em> yerine iş sorusunu yanıtlayan Türkçe başlıklar yazın: <em>“Bölgelere Göre Toplam Satış (TL)”</em>.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Kaydırma Çubuğu (Scrollbar) Çıkan Grafikler:</strong> Bir çubuk grafikte dikey kaydırma çubuğu çıktıysa çok fazla kategori vardır → <strong>Top N</strong> filtresi uygulayın veya Matrix’e alın.</li>
+            <li><strong>Combo Chart’ta Çizgi Yere Yapışmış Görünüyorsa:</strong> İkincil eksen (<em>Secondary y-axis</em>) kapalı kalmış veya TL ile % aynı eksene binmiştir → <em>Format &gt; Secondary y-axis = On</em> yapın.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 13.1 – Ürün Hacim-Kârlılık Matrisi (Scatter Chart)</span>
+            <p>26 ürünümüzden hangilerinin <em>“Yüksek Ciro + Yüksek Marj (Yıldız Ürünler)”</em>, hangilerinin <em>“Yüksek Ciro + Düşük Marj”</em> olduğunu görmek için bir <strong>Scatter Chart</strong> oluşturun:</p>
+            <ul>
+              <li>Values: <code>DimProducts[ProductLabel]</code>, X-Axis: <code>[Toplam Satış]</code>, Y-Axis: <code>[Kâr Marjı %]</code>, Size: <code>[Toplam Satış Adedi]</code>, Legend: <code>DimProducts[Category]</code>.</li>
+              <li>Analytics panelinden hem X hem Y eksenine <strong>Average line (Ortalama çizgisi)</strong> ekleyip 4 kadran oluşturun. En dikkat çekici 2 yıldız ürünü belirleyin!</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster</summary>
+            <div class="accordion-body">
+              <p>Scatter Chart üzerinde ortalama ciro (~<code>3,81M TL</code>) ve ortalama kâr marjı (<code>%35,08</code>) çizgilerinin oluşturduğu <strong>sağ-üst (Yıldız Ürünler)</strong> kadranda öne çıkan liderler:</p>
+              <ul>
+                <li><strong><code>P004 - Mouse</code> (Elektronik):</strong> <code>6,55M TL</code> ciro ve <strong><code>%45,83</code></strong> kâr marjı ile <strong><code>3.000.694,04 TL</code></strong> brüt kâr üreterek <strong>şirketin en yüksek brüt kâr üreten 1 numaralı ürünü!</strong></li>
+                <li><strong><code>P013 - Kalem Seti</code> (Ofis):</strong> <code>7,93M TL</code> ciro (#1) ve <code>%37,13</code> kâr marjı ile <code>2.943.720,31 TL</code> brüt kâr (#2).</li>
+              </ul>
+              <p>Bu grafik, sadece ciroya bakılarak gözden kaçan <strong><code>P004 - Mouse</code></strong> kârlılık şampiyonluğunu anında ortaya çıkarır!</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="8 farklı bölge ve 'Güneydoğu Anadolu' gibi uzun isimler yatay Clustered Bar Chart'ta büyükten küçüğe sıralı olarak en net okunur; Pie Chart 4+ kategoride algıyı bozar.">
+            <div class="quiz-q">1. 8 satış bölgesinin ciro performansını karşılaştırmak için en doğru görsel hangisidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Pie Chart (Pasta Grafik)</button>
+              <button class="quiz-opt" type="button">B) Büyükten küçüğe sıralı yatay Clustered Bar Chart</button>
+              <button class="quiz-opt" type="button">C) Tek bir Card görseli</button>
+              <button class="quiz-opt" type="button">D) Gauge (Kadran)</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Line and Clustered Column (Combo) Chart, sol eksende TL ciro sütunlarını ve sağ ikincil eksende % kâr marjı çizgisini aynı anda göstermek için tasarlanmıştır.">
+            <div class="quiz-q">2. 5 ürün kategorisinin hem <strong>Toplam Satış (TL)</strong> hem <strong>Kâr Marjı (%)</strong> değerlerini tek bir görselde kıyaslamak için hangi görsel seçilmelidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Donut Chart</button>
+              <button class="quiz-opt" type="button">B) Stacked Bar Chart</button>
+              <button class="quiz-opt" type="button">C) Line and Clustered Column Chart (Combo Chart)</button>
+              <button class="quiz-opt" type="button">D) Filled Map</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="5 ayrı klasik kart yerine tek bir Card (new) görseli içine 5 ölçü koymak hem hizalama tutarlılığı sağlar hem de sayfadaki görsel ve render yükünü azaltır.">
+            <div class="quiz-q">3. 5 KPI göstergesini 5 ayrı eski Card yerine tek bir <strong>Card (new)</strong> görselinde toplamanın temel avantajı nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Tek hizalama/biçim kontrolü sağlar ve sayfadaki görsel yükünü azaltarak performansı iyileştirir</button>
+              <button class="quiz-opt" type="button">B) DAX yazma zorunluluğunu ortadan kaldırır</button>
+              <button class="quiz-opt" type="button">C) Verileri otomatik temizler</button>
+              <button class="quiz-opt" type="button">D) İlişkisiz tabloları otomatik bağlar</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Her iş sorusu için doğru görsel türlerini seçtik ve verilerimizle oluşturduk. <strong>Modül 14</strong>’te bu 10 bileşeni kurumsal bir <strong>Yönetim Dashboard’u</strong> düzeninde birleştirecek; Z-okuma hiyerarşisi, JSON tema dosyası, <strong>Bookmarks</strong>, <strong>Selection Pane</strong> ve <strong>Buttons</strong> ile etkileşimli navigasyon kuracağız.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-types-for-reports-and-q-and-a" target="_blank" rel="noopener noreferrer">Microsoft Learn – Visualization types in Power BI</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-card" target="_blank" rel="noopener noreferrer">Microsoft Learn – Create a Card (new) visual in Power BI</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-combo-chart" target="_blank" rel="noopener noreferrer">Microsoft Learn – Combo charts in Power BI</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-12-tarih-tablosu-ve-time-intelligence.html">← Modül 12: Tarih Tablosu ve Time Intelligence</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-14-dashboard-tasarimi-ve-etkilesimler.html">Modül 13’ü Tamamla ve Modül 14’e Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

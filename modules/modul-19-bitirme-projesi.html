@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 19: Baştan Sona Bitirme Projesi | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="19">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 5 • Kalite, Performans &amp; Bitirme</span>
+            <span class="badge badge-info">Modül 19 / 19 • FİNAL PROJESİ</span>
+            <span class="badge">⏱ Tahmini Süre: 90 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 1–18</span>
+          </div>
+          <h1>Modül 19: Baştan Sona Bitirme Projesi</h1>
+          <p class="hero-lead">Boş bir Power BI Desktop dosyasından başlayarak ham <code>data/raw/</code> CSV verileriyle uçtan uca <strong>Kurumsal Perakende Satış ve Kârlılık Analizi</strong> (<code>.pbix</code>) projesini inşa edin, 10 maddelik QA mutabakatından ve Performance Analyzer onayından geçirin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Bitirme Projesini Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Teslim Kontrol Listesine Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li>18 modülde edindiğiniz tüm yetkinlikleri (<em>Power Query ETL → Star Schema → DAX &amp; Time Intelligence → Dashboard &amp; Etkileşim → QA &amp; Performans</em>) tek bir gerçekçi iş projesinde bütünleştirebileceksiniz.</li>
+            <li>Ham CSV verilerindeki 18 kasıtlı veri kalitesi sorununu sıfır veri kaybı/doğru karantina kuralıyla yönetip kuruşu kuruşuna doğrulanmış bir Semantic Model kurabileceksiniz.</li>
+            <li>3 ana rapor sayfası + 2 gizli bağlamsal sayfa (Tooltip &amp; Drill Through) içeren, yüksek performanslı, kendi kendini açıklayan bir <code>.pbix</code> teslimatı üretebileceksiniz.</li>
+            <li>Yönetim kuruluna sunulacak <strong>5 somut veri odaklı iş bulgusunu</strong> (Executive Insights) kanıtlarıyla raporlayabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Proje Kapsamı ve Uçtan Uca Mimari Özeti</h2></div>
+          <p>Bu bitirme projesi, gerçek bir veri analisti işe alım vaka çalışması (<em>Case Study</em>) ve kurumsal teslim standardında tasarlanmıştır. Sadece Power BI Desktop kullanılır; tüm proje tek bir <code>Perakende_Satis_Analizi_Final.pbix</code> dosyasında yaşar.</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart LR
+    S1["AŞAMA 1\nExtract\n6 CSV + pDataFolder"] --> S2["AŞAMA 2\nTransform (ETL)\n18 Hata Onarım/Karantina\nFactSales = 9.554"]
+    S2 --> S3["AŞAMA 3\nStar Schema\n4 Aktif + 1 Pasif 1:*\n3 Hiyerarşi + Calendar"]
+    S3 --> S4["AŞAMA 4\nDAX Kütüphanesi\n20 Explicit Measure\n+ Adil SPLY"]
+    S4 --> S5["AŞAMA 5\n3 Sayfa + 2 Gizli Sayfa\nTema, Bookmarks, Freeze,\nEdit Interactions"]
+    S5 --> S6["AŞAMA 6\nQA &amp; Performans\n10 Kontrol = 0 Hata\nPerf Analyzer &lt; 1 sn"]
+            </div>
+            <p class="diagram-caption">Şekil 19.1 – Bitirme projesinin 6 aşamalı uçtan uca geliştirme hattı.</p>
+          </div>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Baştan Sona Tekrar İnşa Kritik Öneme Sahiptir?</h2></div>
+          <p>Ayrı ayrı modüllerde öğrenilen beceriler, yalnızca baştan sona kesintisiz tek bir projede birleştirildiğinde kalıcı ustalığa dönüşür. Bu bitirme projesinde <code>data/clean/</code> klasörüne bakmadan <strong>doğrudan <code>data/raw/</code> ham dosyalarından</strong> başlayacak, finalde elde ettiğiniz tüm rakamları <code>data/reference/golden_kpis.json</code> ile karşılaştırarak kendi mühendislik kalitenizi nesnel olarak test edeceksiniz.</p>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Yönetim Kuruluna Sunulacak 5 Somut İş İçgörüsü (Executive Summary)</h2></div>
+          <p>Raporunuz tamamlandığında sadece grafik değil, veriden çıkan şu 5 gerçek iş kararını yönetime sunabilir olacaksınız:</p>
+          <ol>
+            <li><strong>Ciro vs. Kârlılık Paradoksu:</strong> <code>Spor</code> (<code>23,88M TL</code>) en yüksek ciroyu üretirken, <code>Elektronik</code> (<code>22,99M TL</code>) <strong><code>%40,66</code> marj ve <code>9,35M TL</code> brüt kâr</strong> ile şirketin açık ara en kârlı kategorisidir.</li>
+            <li><strong>Yıldız Ürün Liderliği:</strong> <code>P013 - Kalem Seti</code> (<code>7,93M TL</code>) ciro lideri, <code>P004 - Mouse</code> (<code>3,00M TL</code> kâr, <code>%45,83</code> marj) ise brüt kâr şampiyonudur.</li>
+            <li><strong>Sipariş Durumu Sızıntısı:</strong> Toplam <code>99,07M TL</code>’lik brüt işlem hacminin <code>76,69M TL</code>’si (<code>%77,41</code>) tamamlanmış, <strong><code>8,59M TL</code> (%8,67) İade</strong> ve <strong><code>4,97M TL</code> (%5,02) İptal</strong> edilmiştir; iade/iptal nedenlerinin incelenmesi doğrudan kâr artışı potansiyeli taşır.</li>
+            <li><strong>Bölgesel Fırsat:</strong> <code>Kıbrıs</code> (<code>14,97M TL</code>, 77 müşteri) ve <code>Karadeniz</code> (<code>14,33M TL</code>) liderken <code>Marmara</code> (<code>9,54M TL</code>, 49 müşteri) en düşük paya sahiptir — Marmara’da müşteri kazanım kampanyası önerilir.</li>
+            <li><strong>Aralık 2025 Gerçek Büyüme Trendi:</strong> Veri 16 Aralık 2025’te kesildiği için ham kıyaslama <code>-%36,97</code> düşüş gibi görünse de, elma-elma 1–16 Aralık kıyaslamasında şirket <strong><code>+%28,60</code></strong> (yıllık 1 Ocak–16 Aralık kıyaslamasında <strong><code>+%7,97</code></strong>) sağlıklı büyüme yakalamıştır.</li>
+          </ol>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Baştan Sona Uygulama Planı (6 Aşama)</h2></div>
+
+          <ol class="steps-list">
+            <li><strong>Aşama 1 – Ortam &amp; Extract:</strong> Yeni <code>Perakende_Satis_Analizi_Final.pbix</code> açın → <em>Auto date/time = Off</em>, <em>Formula Bar = On</em> → <code>pDataFolder</code> parametresi oluşturup <code>data/raw/</code> içindeki 6 CSV’yi (<code>regions, products, customers, orders, order_details, calendar</code>) UTF-8 (65001) ile alın.</li>
+            <li><strong>Aşama 2 – Power Query ETL &amp; Karantina:</strong> Modül 3–6 adımlarını eksiksiz uygulayın: 18 hatayı iş kurallarıyla temizleyin, <code>Left Anti Join</code> ile <code>C9999</code> ve <code>P999</code>’u <code>Audit_Orphan</code> sorgularında loglayın, <code>FactSales</code> (<code>9.554</code> satır) üretin, <code>stg_orders</code> ve <code>stg_order_details</code> için <em>Enable Load = Off</em> yapıp <strong>Close &amp; Apply</strong> deyin.</li>
+            <li><strong>Aşama 3 – Star Schema &amp; Model Hijyeni:</strong> 4 aktif <code>1:*</code> Single ilişki + 1 pasif <code>DimRegions → DimCustomers</code> kurun → <code>DimCalendar</code>’ı <em>Mark as date table</em> yapın → <code>MonthName → MonthNumber</code>, <code>DayName → DayOfWeek</code>, <code>YearMonth → YearMonthSort</code> sıralayın → FK’leri gizleyin, Non-Additive alanlarda <em>Summarize = None</em> yapın, 3 hiyerarşi oluşturun.</li>
+            <li><strong>Aşama 4 – Merkezi <code>_Measures</code> Kütüphanesi:</strong> Bölüm 7’deki 20 Explicit DAX ölçüsünü klasörleyerek (<code>01_Temel_KPI</code>, <code>02_Karlilik_ve_Pay</code>, <code>03_Time_Intelligence</code>, <code>04_UI_ve_Dinamik</code>) oluşturun.</li>
+            <li><strong>Aşama 5 – 5 Sayfalık Rapor Tasarımı:</strong>
+              <ul>
+                <li><strong>Sayfa 1 – <code>Yönetici Özeti</code>:</strong> 10 zorunlu bileşen (Card new 5 KPI + Aylık Trend + Bölgesel Satış + Top 5 Ürün + Kategori Combo + Segment Donut), JSON tema, <code>BM_FiltreSifirla</code> ve <code>Satış ↔ Kâr</code> butonları, Cross-filtering aktif.</li>
+                <li><strong>Sayfa 2 – <code>Ürün &amp; Kârlılık</code>:</strong> 24 aylık Matrix (<code>Layout &gt; Freeze &gt; Row headers = On</code>, <code>Auto-size width = Off</code>, DAX <code>Marj Renk Kodu</code> CF + Data Bars) + 26 ürünlü Hacim-Marj Scatter Chart.</li>
+                <li><strong>Sayfa 3 – <code>Bölge &amp; Müşteri</code>:</strong> Bölge bazlı Matrix (Aktif Satış + Pasif <code>Bölgeye Kayıtlı Müşteri Sayısı</code> + YoY İkonları) + Kanal ve Sipariş Durumu kırılım grafikleri + <code>Sync Slicers</code> bağlantılı Yıl/Durum dilimleyicileri.</li>
+                <li><strong>Gizli Sayfa 4 – <code>TT_Ozet</code>:</strong> Report Page Tooltip (320×240 px, mini trend + kâr kartı).</li>
+                <li><strong>Gizli Sayfa 5 – <code>Ürün Detay</code>:</strong> Drill Through sayfası (<code>DimProducts[ProductLabel]</code>, otomatik geri butonu, dinamik başlık).</li>
+              </ul>
+            </li>
+            <li><strong>Aşama 6 – QA Mutabakatı &amp; Performans Onayı:</strong> Modül 17’deki DAX Query View denetim betiğini çalıştırıp 10/10 kontrolü geçin; Modül 18’deki Performance Analyzer ve <code>INFO.VIEW.RELATIONSHIPS()</code> ile hız ve tek yönlü model onayı alın; <code>View &gt; Lock objects</code> ile kilitleyip kaydedin!</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Final Mutabakat Karnesi (Altın Referans Sayıları)</h2></div>
+          <p>Bitirme projenizde aşağıdaki 12 rakamın tamamı kuruşu kuruşuna eşleştiğinde modeliniz %100 doğrulanmış demektir:</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>#</th><th>Doğrulama Metriği</th><th>Beklenen Kesin Değer</th><th>Kontrol Yeri</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td><code>FactSales</code> / <code>DimCustomers</code> / <code>DimProducts</code> / <code>DimRegions</code> / <code>DimCalendar</code></td><td><code>9.554 / 500 / 26 / 8 / 731</code></td><td>Table view</td></tr>
+                <tr><td>2</td><td>Toplam Satış (Tüm Temiz)</td><td><strong><code>99.070.384,59 TL</code></strong></td><td>Yönetici Özeti KPI</td></tr>
+                <tr><td>3</td><td>Gerçekleşen Satış (<code>OrderStatus = "Tamamlandı"</code>)</td><td><strong><code>76.692.814,56 TL</code></strong></td><td>Slicer / DAX</td></tr>
+                <tr><td>4</td><td>Toplam Maliyet / Brüt Kâr / Kâr Marjı %</td><td><code>64.314.007,11</code> / <strong><code>34.756.377,48 TL</code></strong> / <strong><code>%35,08</code></strong></td><td>Yönetici Özeti KPI</td></tr>
+                <tr><td>5</td><td>Toplam Sipariş / Toplam Müşteri (Tüm vs. Tamamlandı)</td><td><code>3.198 / 500</code> vs. <code>2.487 / 499</code></td><td>Yönetici Özeti KPI</td></tr>
+                <tr><td>6</td><td>Ortalama Sipariş Değeri (AOV)</td><td><code>30.978,86 TL</code></td><td>DAX Query View</td></tr>
+                <tr><td>7</td><td>2024 Satış vs. 2025 Satış (16 Aralık’a kadar)</td><td><code>48.790.872,67 TL</code> vs. <code>50.279.511,92 TL</code></td><td>Aylık Trend</td></tr>
+                <tr><td>8</td><td>Aralık 2025 (1–16) Adil YoY Büyümesi</td><td><strong><code>+%28,60</code></strong> (<code>2,75M</code> vs. <code>2,14M</code>)</td><td>Time Intelligence</td></tr>
+                <tr><td>9</td><td>En Yüksek Cirolu / En Yüksek Marjlı Kategori</td><td><code>Spor (23,88M)</code> / <code>Elektronik (%40,66)</code></td><td>Kategori Combo</td></tr>
+                <tr><td>10</td><td>#1 Ciro Ürünü / #1 Brüt Kâr Ürünü</td><td><code>P013 Kalem Seti (7,93M)</code> / <code>P004 Mouse (3,00M kâr)</code></td><td>Top 5 &amp; Scatter</td></tr>
+                <tr><td>11</td><td>En Yüksek Cirolu Bölge / Kayıtlı Müşteri (Pasif İlişki)</td><td><code>Kıbrıs: 14.965.181,59 TL</code> / <code>77 müşteri</code></td><td>Bölge Sayfası</td></tr>
+                <tr><td>12</td><td>Yetim FK / <code>(Blank)</code> Satırı / Çift Yönlü İlişki Sayısı</td><td><strong><code>0 / 0 / 0</code></strong></td><td>QA Betiği</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI (TAM DAX KÜTÜPHANESİ) -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>Bitirme Projesi Tam DAX Ölçü Kütüphanesi (20 Ölçü)</h2></div>
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX – _Measures Final Kütüphanesi (20 Doğrulanmış Ölçü)</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>-- === 01_Temel_KPI (5 Ölçü) ===
+Toplam Satış = SUM( FactSales[LineTotal] )
+Toplam Satış Adedi = SUM( FactSales[Quantity] )
+Toplam Sipariş = DISTINCTCOUNT( FactSales[OrderID] )
+Toplam Müşteri = DISTINCTCOUNT( FactSales[CustomerID] )
+Ortalama Sipariş Değeri (AOV) = DIVIDE( [Toplam Satış], [Toplam Sipariş], 0 )
+
+-- === 02_Karlilik_ve_Pay (8 Ölçü) ===
+Toplam Maliyet = SUMX( FactSales, FactSales[Quantity] * RELATED( DimProducts[UnitCost] ) )
+Brüt Kâr = [Toplam Satış] - [Toplam Maliyet]
+Kâr Marjı % = DIVIDE( [Brüt Kâr], [Toplam Satış], 0 )
+Gerçekleşen Satış (Tamamlandı) = CALCULATE( [Toplam Satış], FactSales[OrderStatus] = "Tamamlandı" )
+İade Oranı % = DIVIDE( CALCULATE( [Toplam Satış], FactSales[OrderStatus] = "İade" ), CALCULATE( [Toplam Satış], REMOVEFILTERS( FactSales[OrderStatus] ) ), 0 )
+Genel Satış Payı % = DIVIDE( [Toplam Satış], CALCULATE( [Toplam Satış], REMOVEFILTERS( DimProducts ) ), 0 )
+Kategori İçi Ürün Payı % = DIVIDE( [Toplam Satış], CALCULATE( [Toplam Satış], REMOVEFILTERS( DimProducts ), VALUES( DimProducts[Category] ) ), 0 )
+Bölgeye Kayıtlı Müşteri Sayısı = CALCULATE( COUNTROWS( DimCustomers ), USERELATIONSHIP( DimRegions[RegionID], DimCustomers[RegionID] ) )
+
+-- === 03_Time_Intelligence (5 Ölçü) ===
+Satış YTD = TOTALYTD( [Toplam Satış], DimCalendar[Date] )
+Geçen Yıl Satış (SPLY) = CALCULATE( [Toplam Satış], SAMEPERIODLASTYEAR( DimCalendar[Date] ) )
+YoY Büyüme % = VAR B = [Toplam Satış] VAR G = [Geçen Yıl Satış (SPLY)] RETURN IF( NOT ISBLANK( G ), DIVIDE( B - G, G ) )
+Adil Geçen Yıl Satış = VAR SonTarih = CALCULATE( MAX( FactSales[OrderDate] ), REMOVEFILTERS() ) RETURN CALCULATE( [Toplam Satış], CALCULATETABLE( SAMEPERIODLASTYEAR( DimCalendar[Date] ), KEEPFILTERS( DimCalendar[Date] <= SonTarih ) ) )
+Adil YoY Büyüme % = VAR B = [Toplam Satış] VAR G = [Adil Geçen Yıl Satış] RETURN IF( NOT ISBLANK( G ), DIVIDE( B - G, G ) )
+
+-- === 04_UI_ve_Dinamik (2 Ölçü) ===
+Seçili Kategori Başlığı = SELECTEDVALUE( DimProducts[Category], "Tüm Kategoriler" ) & " – Satış ve Kârlılık Analizi"
+Marj Renk Kodu = VAR M = [Kâr Marjı %] RETURN SWITCH( TRUE(), ISBLANK( M ), BLANK(), M >= 0.38, "#DCFCE7", M >= 0.33, "#FEF3C7", "#FEE2E2" )</code></pre>
+          </div>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Eğitimin Başından Sonuna Dönüşüm</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Başlangıç Noktası (Modül 1 Öncesi)</h4>
+              <p>5 dağınık, 18 kasıtlı veri hatası barındıran ham CSV dosyası; ne ciro, ne kâr, ne de büyüme güvenilir biçimde hesaplanabiliyor.</p>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Bitirme Projesi Sonucu (Modül 19)</h4>
+              <p>Tek tıkla yenilenen parametrik ETL, %100 Referential Integrity’li Star Schema, 20 doğrulanmış DAX ölçüsü, 5 sayfalık etkileşimli kurumsal rapor ve <code>&lt; 1 sn</code> açılış süresi!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Bitirme Projelerinde Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Ham Veri Yerine Hazır Temiz Veriden Başlayıp ETL Adımlarını Atlamak:</strong> Gerçek mülakatlarda ve iş projelerinde asıl beceri ham <code>data/raw/</code> dosyasındaki hataları yakalayıp belgelemektir; mutlaka <code>data/raw/</code> ile başlayın, <code>data/clean/</code>’i yalnızca doğrulama referansı olarak kullanın.</li>
+            <li><strong>Rapor Sayfasını Süsleyip Mutabakatı Unutmak:</strong> Görsel olarak mükemmel ama tek bir ilişkisi kırık rapor başarısız sayılır.</li>
+            <li><strong><code>.pbix</code> Tesliminde Gizli Sayfaları ve Edit Interactions’ı Unutmak:</strong> <code>TT_Ozet</code> ve <code>Ürün Detay</code> gizli olmalı, <em>Edit interactions</em> kapatılmış ve <em>Lock objects</em> açılmış olmalıdır.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Final Öncesi Son Denetim (Go-Live Checklist)</h2></div>
+          <ul>
+            <li>Tüm 12 Altın Referans sayısını Bölüm 6’daki tabloyla tek tek işaretlediniz mi?</li>
+            <li><em>Filtreleri Sıfırla</em> butonuna basıp kaydederek raporu temiz açılış durumunda bıraktınız mı?</li>
+            <li>Performance Analyzer’da hiçbir görselin <code>&gt; 500 ms</code> olmadığını doğruladınız mı?</li>
+            <li><code>pDataFolder</code> parametresiyle klasör yolu kolayca değiştirilebilir durumda mı?</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Bitirme Projesi Teslim Görevi</h2></div>
+          <div class="callout">
+            <span class="callout-title">Final Görevi – <code>Perakende_Satis_Analizi_Final.pbix</code> + 1 Sayfalık Yönetici Özeti</span>
+            <p>1. Yukarıdaki 6 aşamayı eksiksiz tamamlayıp <code>Perakende_Satis_Analizi_Final.pbix</code> dosyanızı oluşturun.</p>
+            <p>2. <code>Yönetici Özeti</code> sayfasında <code>SalesChannel = "Web"</code> ve <code>Year = 2025</code> filtrelerini seçerek Web kanalının 2025 satış performansını ve lider kategorisini raporlayın.</p>
+            <p>3. Modül 17’deki QA betiğinin çıktısını ve Performance Analyzer özetini projenizin doğrulama kanıtı olarak saklayın.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü (Final Doğrulama Anahtarı)</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (Kanal ve Genel Özet Doğrulama Değerleri)</summary>
+            <div class="accordion-body">
+              <p><strong>1. Görev 2 Doğrulaması (<code>SalesChannel = "Web"</code> ve <code>Year = 2025</code>):</strong></p>
+              <ul>
+                <li><strong>2025 Web Toplam Satışı:</strong> <strong><code>16.982.027,12 TL</code></strong></li>
+                <li><strong>2025 Web Lider Kategorisi:</strong> <strong><code>Ofis</code> (<code>4.376.492,30 TL</code>)</strong> — ardından <code>Spor (4.010.473,30 TL)</code>, <code>Elektronik (3.579.011,73 TL)</code>, <code>Ev ve Yaşam (3.125.549,87 TL)</code>, <code>Kitap (1.890.499,92 TL)</code>.</li>
+              </ul>
+              <p><strong>2. Tüm Dönem (2024–2025) Kanal Dağılımı Mutabakatı:</strong></p>
+              <ul>
+                <li><strong>Web:</strong> <code>33.752.075,86 TL</code> (<code>1.071</code> sipariş) • Tamamlanan: <code>25.983.988,80 TL</code> (<code>830</code> sipariş)</li>
+                <li><strong>Mobil:</strong> <code>32.867.144,74 TL</code> (<code>1.079</code> sipariş) • Tamamlanan: <code>25.944.781,34 TL</code> (<code>846</code> sipariş)</li>
+                <li><strong>Mağaza:</strong> <code>32.451.163,99 TL</code> (<code>1.048</code> sipariş) • Tamamlanan: <code>24.764.044,42 TL</code> (<code>811</code> sipariş)</li>
+              </ul>
+              <p>Toplam: <code>33.752.075,86 + 32.867.144,74 + 32.451.163,99 = 99.070.384,59 TL</code> ve <code>1.071 + 1.079 + 1.048 = 3.198</code> sipariş — <strong>%100 mutabık!</strong></p>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Final Değerlendirme Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Elektronik 22,99M TL ile ciroda 3. olsa da %40,66 kâr marjı sayesinde 9,35M TL Brüt Kâr üreterek açık ara en kârlı kategoridir.">
+            <div class="quiz-q">1. Bitirme projesi verilerimize göre ciroda 3. sırada olmasına rağmen <strong>en yüksek Brüt Kârı (<code>9,35M TL</code>) ve en yüksek Kâr Marjını (<code>%40,66</code>)</strong> üreten kategori hangisidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Spor</button>
+              <button class="quiz-opt" type="button">B) Elektronik</button>
+              <button class="quiz-opt" type="button">C) Ofis</button>
+              <button class="quiz-opt" type="button">D) Kitap</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Doğru sıra her zaman: Power Query ETL (Temizlik & Merge) -> Star Schema & İlişkiler -> Explicit DAX Measures -> Görselleştirme & Etkileşim -> QA Mutabakat & Performance Analyzer şeklindedir.">
+            <div class="quiz-q">2. Uçtan uca bir Power BI Desktop projesinde profesyonel mühendislik sırası hangisidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Power Query ETL → Star Schema &amp; İlişkiler → Explicit DAX Measures → Görselleştirme &amp; Etkileşim → QA &amp; Performans</button>
+              <button class="quiz-opt" type="button">B) Önce grafik çiz → Sonra ham CSV temizle → En son ilişkileri kur</button>
+              <button class="quiz-opt" type="button">C) Her şeyi tek tabloda topla → Tüm ilişkileri Both yap → QA yapmadan teslim et</button>
+              <button class="quiz-opt" type="button">D) Yalnızca DAX Calculated Column yazıp Power Query’yi atla</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="P013 (Kalem Seti) 7,93M TL ile ciro lideri, P004 (Mouse) ise %45,83 marj ve 3,00M TL Brüt Kâr ile kârlılık lideridir.">
+            <div class="quiz-q">3. Projemizde ciro lideri #1 ürün ve Brüt Kâr lideri #1 ürün çifti hangisidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) P001 Kulaklık ve P009 Lamba</button>
+              <button class="quiz-opt" type="button">B) P015 Masa ve P020 Matara</button>
+              <button class="quiz-opt" type="button">C) Ciro lideri: <code>P013 - Kalem Seti</code> • Brüt Kâr lideri: <code>P004 - Mouse</code></button>
+              <button class="quiz-opt" type="button">D) P019 Koşu Ayakkabısı ve P023 Tarih Kitabı</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. TEBRİKLER VE RESMİ KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Eğitimi Tamamladınız! Resmi Microsoft Learn Referans Kütüphanesi</h2></div>
+          <div class="callout callout-tip">
+            <span class="callout-title">🎉 Tebrikler! Sıfırdan İleri Seviyeye Power BI Desktop Eğitimini Tamamladınız</span>
+            19 modülün tamamını başarıyla bitirdiniz. Artık ham veriyi Power Query ile temizleyip ETL boru hattına sokabilir, yüksek performanslı Star Schema modelleri kurabilir, Row/Filter Context ve Time Intelligence içeren ileri DAX ölçüleri yazabilir, kurumsal yönetim dashboard’ları tasarlayabilir ve 10 maddelik QA + Performance Analyzer onayıyla güvenle teslim edebilirsiniz!
+          </div>
+
+          <h3>Resmi Microsoft Learn Ana Dokümantasyon Portalları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/fundamentals/desktop-getting-started" target="_blank" rel="noopener noreferrer">Microsoft Learn – Power BI Desktop Documentation</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/" target="_blank" rel="noopener noreferrer">Microsoft Learn – Power Query &amp; M Language Documentation</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/star-schema" target="_blank" rel="noopener noreferrer">Microsoft Learn – Power BI Guidance &amp; Star Schema Best Practices</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/" target="_blank" rel="noopener noreferrer">Microsoft Learn – DAX Reference Documentation</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-18-performans-optimizasyonu.html">← Modül 18: Performans Optimizasyonu</a>
+            <a id="completeAndNextBtn" class="btn btn-success" href="../index.html">✓ Bitirme Projesini Tamamla ve Ana Sayfaya Dön</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

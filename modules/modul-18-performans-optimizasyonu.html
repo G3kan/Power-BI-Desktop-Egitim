@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 18: Performans Optimizasyonu | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="18">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 5 • Kalite, Performans &amp; Bitirme</span>
+            <span class="badge badge-info">Modül 18 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 55 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 17</span>
+          </div>
+          <h1>Modül 18: Performans Optimizasyonu</h1>
+          <p class="hero-lead">Power BI Desktop raporlarınızı milisaniye hızına taşıyın: <strong>Performance Analyzer</strong> ile darboğaz teşhisi, <strong>VertiPaq</strong> bellek/kardinalite azaltma, <code>INFO.VIEW.*</code> meta veri denetimi, <code>VAR</code> tabanlı DAX optimizasyonu ve sayfa görsel yoğunluğu yönetimi.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Performance Analyzer</strong> aracını kullanarak her görselin <em>DAX Query</em>, <em>Visual Display</em> ve <em>Other</em> sürelerini ölçüp gerçek darboğazı teşhis edebileceksiniz.</li>
+            <li><strong>VertiPaq</strong> sütun sıkıştırma mimarisinde <strong>Kardinalite (benzersiz değer sayısı)</strong> azaltmanın neden satır silmekten bile daha büyük bellek kazancı sağladığını açıklayabileceksiniz.</li>
+            <li>DAX Query View içindeki güncel <strong><code>INFO.VIEW.COLUMNS()</code></strong> ve <strong><code>INFO.VIEW.TABLES()</code></strong> fonksiyonlarıyla kullanılmayan veya yüksek kardinaliteli sütunları denetleyebileceksiniz.</li>
+            <li><code>VAR</code> değişken kullanımı, tablo yerine sütun filtresi ve gereksiz Calculated Column’ların kaldırılmasıyla yavaş DAX ölçülerini hızlandırabileceksiniz.</li>
+            <li>Sayfa başına görsel yoğunluğunu optimize ederek (<em>Card new</em>, <em>Apply all slicers</em>, <em>Tooltip/Drill Through</em>) render süresini düşürebileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş: Performans Darboğazının 3 Kaynağı</h2></div>
+          <p>Bir Power BI Desktop raporu yavaş açıldığında veya dilimleyici tıklamaları geciktiğinde sorun rastgele tahmin edilmez; <strong>Performance Analyzer</strong> (<code>View &gt; Performance analyzer</code>) gecikmeyi 3 net kovaya ayırır:</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart LR
+    PA["Performance Analyzer\n(Start recording > Refresh visuals)"] --> D["1. DAX Query (ms)\nSorun: Veri Modeli, Kardinalite,\nBi-directional İlişki veya Yavaş DAX"]
+    PA --> V["2. Visual Display (ms)\nSorun: Çok Fazla Veri Noktası,\nAğır Matrix veya Çok Görsel"]
+    PA --> O["3. Other (ms)\nSorun: Sayfadaki 20+ Görselin\nSıra Beklemesi (Kuyruk)"]
+            </div>
+            <p class="diagram-caption">Şekil 18.1 – Performance Analyzer çıktısına göre kök neden teşhis ağacı.</p>
+          </div>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden 9.554 Satırda Bile Optimizasyon Alışkanlığı Edinmelisiniz?</h2></div>
+          <p>Eğitim veri setimiz 9.554 satır olduğu için kötü yazılmış bir DAX formülü bile bugün 120 ms’de çalışabilir. Ancak gerçek bir perakende şirketinde <code>FactSales</code> <strong>50 milyon satıra</strong> ulaştığında bugün yaptığınız 4 küçük ihmal raporu <strong>45 saniyeye</strong> çıkarır:</p>
+          <ol>
+            <li><strong>Yüksek Kardinaliteli Kullanılmayan Sütunlar:</strong> <code>FactSales[OrderDetailID]</code> her satırda benzersizdir (%100 kardinalite). 50 milyon satırda tek bir <code>OrderDetailID</code> metin sütunu tek başına <strong>2–3 GB RAM</strong> tüketir! Raporda gösterilmiyorsa Power Query’de <code>Remove Columns</code> ile atılmalıdır.</li>
+            <li><strong><code>Auto date/time</code> Açık Kalması:</strong> Gizli tarih tabloları dosya boyutunu katlar.</li>
+            <li><strong>Aynı Ölçünün Formül İçinde 3 Kez Tekrarlanması:</strong> <code>VAR</code> kullanılmadığında DAX aynı ağır hesaplamayı birden fazla kez çalıştırabilir.</li>
+            <li><strong>Tek Sayfada 25 Görsel ve 10 Slicer:</strong> Her tıklamada 25 eşzamanlı DAX sorgusu kuyruk oluşturur (<em>Other</em> süresi patlar!).</li>
+          </ol>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Bir perakende şirketinin 12 milyon satırlık satış raporu 14 saniyede açılıyordu. Performance Analyzer çalıştırıldığında şu 3 basit iyileştirme ile açılış süresi <strong>14 saniyeden 1,1 saniyeye</strong> indirildi:</p>
+          <ul>
+            <li>Hiç kullanılmayan <code>OrderDetailID</code> ve <code>Email</code> sütunları Power Query’de kaldırıldı → <code>.pbix</code> boyutu <strong>%62 küçüldü</strong>!</li>
+            <li>6 ayrı eski Card görseli tek bir <strong>Card (new)</strong> görselinde birleştirildi ve 4 sabit şekil tek arka plan görüntüsüne alındı → Sayfadaki görsel sayısı <code>22 → 9</code>’a düştü.</li>
+            <li><code>FILTER(FactSales, FactSales[OrderStatus] = "Tamamlandı")</code> ifadesi <code>FactSales[OrderStatus] = "Tamamlandı"</code> sütun filtresine çevrildi ve tekrarlı ölçü çağrıları <code>VAR</code> içine alındı.</li>
+          </ul>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>Performance Analyzer Kaydı Alın:</strong> Report view’da boş bir yeni sayfa açıp kaydedin (önbellek etkisini azaltmak için), ardından <code>View &gt; Performance analyzer</code> panelini açın → <strong>Start recording</strong> → <code>Yönetici Özeti</code> sayfasına geçin (veya <strong>Refresh visuals</strong> tıklayın).</li>
+            <li><strong>En Yavaş Görseli İnceleyin:</strong> Sonuçları <em>Total time (Descending)</em> sıralayın. En yavaş görselin yanındaki <code>+</code> simgesini açıp <em>DAX query</em> mi yoksa <em>Visual display / Other</em> mı yüksek bakın. <strong>Run in DAX query view</strong> butonuna tıklayarak görselin ürettiği gerçek DAX sorgusunu anında açabilirsiniz!</li>
+            <li><strong>Model Meta Veri Denetimi (<code>INFO.VIEW.*</code>):</strong> <strong>DAX query view</strong>’da Bölüm 7’deki <code>INFO.VIEW.COLUMNS()</code> ve <code>INFO.VIEW.RELATIONSHIPS()</code> sorgularını çalıştırıp gizli/kullanılmayan yüksek kardinaliteli sütunları ve çift yönlü ilişki olup olmadığını denetleyin.</li>
+            <li><strong>Gereksiz Yüksek Kardinaliteli Sütunları Temizleyin:</strong> Rapor görsellerinde ve DAX’ta hiç kullanılmayan <code>FactSales[OrderDetailID]</code> (9.554 benzersiz değer — tekilleştirme bittikten sonra!) ve <code>DimCustomers[Email]</code> sütunlarını Power Query’de en son adımda <code>Remove Columns</code> ile kaldırmayı değerlendirin. <em>(Not: Denetim için gerekliyse önce QA yapın!)</em></li>
+            <li><strong>DAX Ölçülerini <code>VAR</code> ile Refactor Edin:</strong> Aynı ölçüyü 2+ kez çağıran formülleri (ör. <code>YoY Büyüme %</code> ve <code>Kâr Marjı %</code>) <code>VAR ... RETURN</code> kalıbına çevirin.</li>
+            <li><strong>İkinci Ölçümü Alın:</strong> <code>Performance analyzer &gt; Clear &gt; Refresh visuals</code> ile öncesi/sonrası milisaniye kazancını kaydedin.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Projemizdeki Kardinalite Profili</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Tablo.Sütun</th><th>Benzersiz Değer (Kardinalite)</th><th>VertiPaq Maliyeti</th><th>Optimizasyon Önerisi</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>FactSales[OrderDetailID]</code></td><td class="cell-error">9.554 (%100 benzersiz!)</td><td>Yüksek</td><td>Deduplication sonrası raporda gerekmiyorsa kaldırın!</td></tr>
+                <tr><td><code>FactSales[OrderID]</code></td><td class="cell-warn">3.198</td><td>Orta</td><td><strong>Gerekli</strong> (<code>DISTINCTCOUNT</code> sipariş sayısı için tutulur).</td></tr>
+                <tr><td><code>FactSales[LineTotal]</code></td><td class="cell-warn">~520</td><td>Düşük–Orta</td><td><strong>Fixed Decimal</strong> (4 ondalık) olarak saklayın; gereksiz 15 basamaklı float’tan kaçının.</td></tr>
+                <tr><td><code>FactSales[OrderStatus]</code></td><td class="cell-fixed">5</td><td>Çok Düşük</td><td>Mükemmel sıkıştırma.</td></tr>
+                <tr><td><code>FactSales[SalesChannel]</code></td><td class="cell-fixed">3</td><td>Çok Düşük</td><td>Mükemmel sıkıştırma.</td></tr>
+                <tr><td><code>DimCustomers[Email]</code></td><td class="cell-warn">499</td><td>Orta</td><td>Raporlarda e-posta listesi gerekmiyorsa kaldırın.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: <code>INFO.VIEW.*</code> Denetimi ve <code>VAR</code> DAX Optimizasyonu</h2></div>
+
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX Query View – Model Meta Veri Denetimi (INFO.VIEW Fonksiyonları)</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>-- 1. Modeldeki tüm sütunları, tiplerini ve Calculated Column olup olmadıklarını listele
+EVALUATE
+SELECTCOLUMNS(
+    INFO.VIEW.COLUMNS(),
+    "Tablo", [Table],
+    "Sütun", [Name],
+    "Tip", [DataType],
+    "Calculated_Mi", [Type],
+    "Gizli_Mi", [IsHidden]
+)
+ORDER BY [Tablo] ASC, [Sütun] ASC
+
+-- 2. Çift yönlü (Both) veya pasif ilişkileri anında tespit et
+EVALUATE
+SELECTCOLUMNS(
+    INFO.VIEW.RELATIONSHIPS(),
+    "İlişki", [Relationship],
+    "Aktif_Mi", [IsActive],
+    "Yön", [CrossFilteringBehavior]
+)</code></pre>
+          </div>
+
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX – VAR ile Optimize Edilmiş YoY Büyüme % (Öncesi vs. Sonrası)</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>-- ❌ YAVAŞ (Öncesi): [Geçen Yıl Satış (SPLY)] ölçüsü 3 kez değerlendirilir!
+-- YoY_Yavas =
+-- IF(
+--     NOT ISBLANK( [Geçen Yıl Satış (SPLY)] ),
+--     ( [Toplam Satış] - [Geçen Yıl Satış (SPLY)] ) / [Geçen Yıl Satış (SPLY)]
+-- )
+
+-- ✅ HIZLI (Sonrası): Her ölçü VAR içinde YALNIZCA 1 kez hesaplanır!
+YoY Büyüme % (Optimize) =
+VAR BuYil = [Toplam Satış]
+VAR GecenYil = [Geçen Yıl Satış (SPLY)]
+RETURN
+    IF(
+        NOT ISBLANK( GecenYil ),
+        DIVIDE( BuYil - GecenYil, GecenYil )
+    )</code></pre>
+          </div>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması: Optimizasyon Kontrol Listesi</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Optimize Edilmemiş Rapor</h4>
+              <ul>
+                <li><code>Auto date/time = On</code> (gizli tarih tabloları).</li>
+                <li><code>FILTER(FactSales, ...)</code> ile tüm olgu tablosu taranıyor.</li>
+                <li>Sayfada 18 ayrı görsel (5 ayrı kart + 5 ayrı şekil + 8 grafik).</li>
+                <li>Çift yönlü (<code>Both</code>) ilişkiler ve kullanılmayan ID sütunları yüklü.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Optimize Edilmiş Kurumsal Rapor</h4>
+              <ul>
+                <li><code>Auto date/time = Off</code> + tek <code>DimCalendar</code>.</li>
+                <li>Sütun filtreleri + <code>VAR</code> değişkenleri + <code>DIVIDE</code>.</li>
+                <li>Sayfa başına <strong>6–8 görsel</strong> (tek <em>Card new</em> + Tooltip + Drill Through).</li>
+                <li>Yalnızca gerekli sütunlar, <code>1:*</code> <strong>Single</strong> Star Schema!</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Ölçmeden Optimizasyon Yapmaya Çalışmak:</strong> Performance Analyzer açmadan rastgele DAX değiştirmek zaman kaybıdır; bazen sorun DAX’ta (12 ms) değil, 2.000 satırlı dev bir Matrix’in <em>Visual display</em> (1.800 ms) çizimindedir!</li>
+            <li><strong>Önbelleği (Cache) Hesaba Katmamak:</strong> Aynı sayfada <em>Refresh visuals</em>’a ikinci kez bastığınızda Formula/Storage Engine önbelleği yüzünden süre yapay olarak çok düşük görünür; gerçek ölçüm için boş bir sayfaya geçip dosyayı kapatıp açarak (soğuk ölçüm) kaydedin.</li>
+            <li><strong><code>IFERROR</code> Kullanmak:</strong> <code>IFERROR</code> VertiPaq’ın hızlı depolama motoru yerine yavaş Formula Engine’e düşmesine neden olur; daima <code>DIVIDE</code> veya <code>ISBLANK</code> kullanın.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Yüksek <code>DAX Query</code> Süresi (&gt;500 ms):</strong> Görselin sorgusunu <em>Run in DAX query view</em> ile açın; içinde <code>FILTER(FactSales, ...)</code>, gereksiz <code>SUMX</code> veya çift yönlü ilişki olup olmadığını inceleyin.</li>
+            <li><strong>Yüksek <code>Visual Display</code> Süresi (&gt;500 ms):</strong> Görselde çok fazla veri noktası vardır (ör. 500 müşterili Scatter veya 20 sütunlu Matrix) → <strong>Top N</strong> filtresi, sayfalama veya Drill Through kullanın.</li>
+            <li><strong>Yüksek <code>Other</code> Süresi:</strong> Sayfada çok fazla görsel eşzamanlı kuyruğa giriyordur → Dekoratif şekilleri/kartları azaltın, sayfa başına görsel sayısını 8’in altına çekin.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 18.1 – Performance Analyzer Raporu ve INFO.VIEW Denetimi</span>
+            <p>1. <code>Yönetici Özeti</code> sayfanızda <strong>Performance Analyzer</strong> kaydı alın; en yavaş 2 görselin <em>DAX Query</em>, <em>Visual Display</em> ve <em>Other</em> sürelerini (ms) not edin.</p>
+            <p>2. <strong>DAX Query View</strong>’da <code>INFO.VIEW.RELATIONSHIPS()</code> sorgusunu çalıştırıp <code>CrossFilteringBehavior = "BothDirections"</code> olan herhangi bir ilişki kalıp kalmadığını doğrulayın.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (Beklenen Denetim Çıktısı)</summary>
+            <div class="accordion-body">
+              <ol>
+                <li>İyi tasarlanmış <code>Yönetici Özeti</code> sayfasında (~7–8 görsel) tüm görsellerin toplam yüklenme süresi normal bir dizüstü bilgisayarda genellikle <strong>&lt; 250 ms</strong> (toplam sayfa &lt; 1 saniye) olmalıdır.</li>
+                <li><code>INFO.VIEW.RELATIONSHIPS()</code> çıktısında 5 ilişkinin tamamında <code>CrossFilteringBehavior = "OneDirection"</code> (Single), 4 tanesinde <code>IsActive = TRUE</code> ve yalnızca <code>DimRegions → DimCustomers</code> ilişkisinde <code>IsActive = FALSE</code> görünmelidir.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Yüksek DAX Query süresi darboğazın veri modeli, ilişkiler veya DAX formüllerinde olduğunu; yüksek Visual Display süresi ise çok fazla veri noktası/render yükünü gösterir.">
+            <div class="quiz-q">1. Performance Analyzer’da bir görselin <code>DAX Query = 1.450 ms</code>, <code>Visual Display = 25 ms</code> çıkıyorsa öncelikle nereye odaklanmalısınız?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Monitör yenileme hızına</button>
+              <button class="quiz-opt" type="button">B) Yazı tipi rengine</button>
+              <button class="quiz-opt" type="button">C) Veri modeli, ilişkiler ve ilgili görselde kullanılan DAX ölçülerinin optimizasyonuna</button>
+              <button class="quiz-opt" type="button">D) CSV dosya kodlamasına</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="VertiPaq sütun bazlı sıkıştırma kullandığı için her satırda benzersiz olan (yüksek kardinaliteli) ve raporda kullanılmayan OrderDetailID gibi sütunlar en fazla belleği tüketir.">
+            <div class="quiz-q">2. VertiPaq bellek boyutunu küçültmek için <code>FactSales</code>’ten hangi sütunu (deduplication sonrası raporda gerekmiyorsa) kaldırmak en büyük etkiyi sağlar?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) <code>OrderDetailID</code> (%100 benzersiz, en yüksek kardinaliteli metin sütunu)</button>
+              <button class="quiz-opt" type="button">B) <code>SalesChannel</code> (yalnızca 3 benzersiz değer)</button>
+              <button class="quiz-opt" type="button">C) <code>OrderStatus</code> (yalnızca 5 benzersiz değer)</button>
+              <button class="quiz-opt" type="button">D) <code>Quantity</code> (yalnızca 4 farklı tam sayı)</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="VAR ile bir ölçü yalnızca bir kez hesaplanıp değişkende tutulur; formül içinde 3 kez tekrar çağrılmasını önleyerek hem hız hem okunabilirlik sağlar.">
+            <div class="quiz-q">3. Bir DAX ölçüsünde <code>[Geçen Yıl Satış (SPLY)]</code> ifadesi 3 kez geçiyorsa <code>VAR</code> kullanmanın temel faydası nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Yeni bir fiziksel tablo oluşturması</button>
+              <button class="quiz-opt" type="button">B) Ara hesabı yalnızca 1 kez çalıştırarak performansı artırması ve formülü okunabilir kılması</button>
+              <button class="quiz-opt" type="button">C) Query Folding’i CSV için açması</button>
+              <button class="quiz-opt" type="button">D) İlişkileri otomatik çift yönlü yapması</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Tüm teknik yapı taşlarını (Power Query ETL, Star Schema, İlişkiler, DAX, Time Intelligence, Görselleştirme, Sabitleme/Etkileşim, 10 Maddelik QA ve Performans Optimizasyonu) ustalıkla tamamladınız! Artık final zamanı: <strong>Modül 19 – Baştan Sona Bitirme Projesi</strong> ile sıfırdan eksiksiz bir perakende yönetim raporunu tek seferde uçtan uca inşa edip altın referans rakamlarıyla onaylayacağız!</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/power-bi-optimization" target="_blank" rel="noopener noreferrer">Microsoft Learn – Optimization guide for Power BI</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-performance-analyzer" target="_blank" rel="noopener noreferrer">Microsoft Learn – Use Performance Analyzer to examine report element performance</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/info-view-columns-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – INFO.VIEW.COLUMNS function (DAX)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/import-modeling-data-reduction" target="_blank" rel="noopener noreferrer">Microsoft Learn – Data reduction techniques for Import modeling</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-17-veri-modeli-ve-rapor-kalite-kontrolu.html">← Modül 17: Veri Modeli ve Rapor Kalite Kontrolü</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-19-bitirme-projesi.html">Modül 18’i Tamamla ve Modül 19 (Bitirme Projesi)’ne Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

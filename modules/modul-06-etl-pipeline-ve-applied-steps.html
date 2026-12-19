@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 6: ETL Pipeline ve Applied Steps | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="6">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 1 • Temeller &amp; Power Query</span>
+            <span class="badge badge-info">Modül 06 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 50 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 5</span>
+          </div>
+          <h1>Modül 6: ETL Pipeline ve Applied Steps</h1>
+          <p class="hero-lead">Power Query sorgularınızı sürdürülebilir bir ETL boru hattına dönüştürün: Applied Steps yönetimi, Advanced Editor (let…in), Query Dependencies, Query Folding, klasör/yol parametreleri ve Refresh mimarisini derinlemesine öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li>Uçtan uca <strong>Extract → Transform → Load (ETL)</strong> boru hattını Staging (Hazırlık) ve Model katmanlarıyla klasörleyerek organize edebileceksiniz.</li>
+            <li><strong>Applied Steps</strong> sırasının performans ve doğruluk üzerindeki etkisini analiz edip adımları okunabilir biçimde yeniden adlandırıp belgeleyebileceksiniz.</li>
+            <li><strong>Advanced Editor</strong> içindeki <code>let ... in</code> M betiğini okuyabilecek ve sabit dosya yollarını tek bir <strong>Parameter (<code>pDataFolder</code>)</strong> ile dinamik hâle getirebileceksiniz.</li>
+            <li><strong>Query Dependencies (Sorgu Bağımlılıkları)</strong> diyagramı ile veri soy ağacını (<em>Data Lineage</em>) denetleyebileceksiniz.</li>
+            <li><strong>Query Folding (Sorgu Katlama)</strong> kavramını, CSV vs. SQL veritabanı farkını ve hangi adımların folding’i bozduğunu açıklayabileceksiniz.</li>
+            <li>Power BI Desktop’ta <strong>Refresh (Yenileme)</strong> mantığını, <em>Enable Load</em> ile <em>Include in report refresh</em> arasındaki ince farkı doğru yönetebileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p>Tek tek çalışan 5–6 sorgu yazmak başlangıçtır; bunları 6 ay sonra başka bir analistin (veya sizin!) açtığında 2 dakikada anlayabileceği, dosya yolu değiştiğinde tek tıkla güncellenebilen ve hatasız yenilenen bir <strong>ETL Pipeline (Veri Boru Hattı)</strong> hâline getirmek mühendisliktir.</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart LR
+    P["Parametre\npDataFolder"] --> S1["stg_orders\n(Load: Off)"]
+    P --> S2["stg_order_details\n(Load: Off)"]
+    P --> D1["DimRegions\n(Load: On • 8)"]
+    P --> D2["DimProducts\n(Load: On • 26)"]
+    P --> D3["DimCustomers\n(Load: On • 500)"]
+    P --> D4["DimCalendar\n(Load: On • 731)"]
+    D3 -.->|Inner Check| S1
+    S1 --> F["FactSales\n(Load: On • 9.554)"]
+    S2 --> F
+    D2 -.->|Inner Check| F
+            </div>
+            <p class="diagram-caption">Şekil 6.1 – Projemizin uçtan uca Power Query ETL Pipeline ve Query Dependencies mimarisi.</p>
+          </div>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Query Folding (Sorgu Katlama) Nedir?</summary>
+            <div class="accordion-body">
+              <p><strong>Query Folding</strong>, Power Query’nin sizin uyguladığınız dönüşüm adımlarını (filtreleme, sütun seçme, Group By, Merge) tek bir yerel kaynak sorgusuna (örneğin SQL Server için <code>SELECT ... WHERE ... GROUP BY ...</code>) çevirip işi Power BI’ın RAM’i yerine <strong>doğrudan kaynak veritabanında</strong> yaptırmasıdır.</p>
+              <ul>
+                <li><strong>CSV / Excel Kaynaklarında Durum Nedir?</strong> CSV dosyalarının bir SQL sorgu motoru olmadığı için <strong>CSV üzerinde klasik Query Folding gerçekleşmez</strong> — tüm dönüşümler Power BI Desktop’ın yerel Mashup Engine’inde yürütülür.</li>
+                <li><strong>Neden Şimdi Öğrenmelisiniz?</strong> Gerçek projelerde CSV yerine SQL Server, PostgreSQL veya Azure SQL’e bağlandığınızda Query Folding hayati performans farkı yaratır. Power Query’de bir adıma sağ tıkladığınızda <strong>View Native Query (Yerel Sorguyu Görüntüle)</strong> aktifse o adıma kadar folding çalışıyor demektir; gri/pasifse folding kırılmıştır!</li>
+                <li><strong>Folding’i Kırmamak İçin Altın Kural:</strong> Filtreleme (<code>SelectRows</code>) ve gereksiz sütun silme (<code>RemoveColumns</code>) adımlarını <strong>her zaman en başa</strong>, karmaşık M fonksiyonlarını (<code>Index Column</code>, karmaşık <code>Text</code> dönüşümleri) ise <strong>en sona</strong> koyun.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Enable Load vs. Include in Report Refresh Farkı</summary>
+            <div class="accordion-body">
+              <ul>
+                <li><strong>Enable Load (Yüklemeyi Etkinleştir):</strong> Sorgunun VertiPaq veri modeline bir tablo olarak yüklenip yüklenmeyeceğini belirler. <code>stg_orders</code> ve <code>stg_order_details</code> için <strong>Kapalı</strong> olmalıdır (çünkü verileri zaten <code>FactSales</code> içindedir).</li>
+                <li><strong>Include in Report Refresh (Rapor Yenilemeye Dahil Et):</strong> Report view’da <strong>Refresh</strong> butonuna basıldığında bu sorgunun kaynaktan yeniden okunup okunmayacağını belirler. Statik, hiç değişmeyen bir referans tablosunda (ör. sabit <code>DimRegions</code> veya <code>DimCalendar</code>) kapatılabilir; ancak dikkat: <strong>Staging sorgularında (<code>stg_orders</code>) Enable Load kapalı olsa bile, <code>FactSales</code> onu referans aldığı için yenileme sırasında yine değerlendirilir!</strong></li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Parametrik Pipeline ve Adım Yönetimine İhtiyaç Duyulur?</h2></div>
+          <p>Düşünün: Projeyi kendi bilgisayarınızda <code>C:\Users\Ali\Desktop\data\raw\</code> yolundan geliştirdiniz ve <code>.pbix</code> dosyasını takım arkadaşınız Ayşe’ye gönderdiniz. Ayşe <em>Refresh</em> butonuna bastığında <strong>5 ayrı sorgunun tamamı “Could not find file” hatasıyla patlar!</strong> Her sorgunun içine girip 5 kez yol değiştirmek zorunda kalır.</p>
+          <p>Bunun yerine tek bir <strong>Power Query Parameter (<code>pDataFolder</code>)</strong> tanımladığınızda, dosya başka bilgisayara taşındığında veya <code>data/raw/</code> klasöründen <code>data/clean/</code> test klasörüne geçildiğinde <strong>yalnızca tek bir parametreyi değiştirmek</strong> tüm 6 sorguyu anında günceller!</p>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Üretim ortamındaki bir perakende raporunda bir gün satış rakamları aniden değiştiğinde analist ilk olarak <code>View &gt; Query Dependencies</code> ekranını açar: <code>FactSales</code>’in hangi kaynak CSV’lerden beslendiğini, hangi ara sorgudan geçtiğini ve hangi <em>Applied Step</em>’in satır sayısını değiştirdiğini saniyeler içinde görür. Adımları <code>Removed Rows1</code>, <code>Replaced Value4</code> gibi varsayılan isimlerle bırakan projelerde hata ayıklama saatler sürerken, <code>03_Fix_P013_Price</code> gibi anlamlı isimlendirilmiş adımlarda 30 saniyede kök neden bulunur.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>Dosya Yolu Parametresi Oluşturun (<code>pDataFolder</code>):</strong> Power Query Editor’de <code>Home &gt; Manage Parameters &gt; New Parameter</code> tıklayın:
+              <ul>
+                <li>Name: <code>pDataFolder</code></li>
+                <li>Type: <code>Text</code></li>
+                <li>Current Value: CSV klasörünüzün tam yolu (sonunda ters eğik çizgiyle, ör. <code>C:\PowerBI_Egitim\data\raw\</code>) → OK.</li>
+              </ul>
+            </li>
+            <li><strong>Tüm Sorguları Parametreye Bağlayın:</strong> Her sorguda <code>Source</code> adımını seçin ve Formula Bar’daki sabit yolu <code>pDataFolder &amp; "products.csv"</code> biçiminde değiştirin.</li>
+            <li><strong>Sorgu Grupları (Klasörler) Oluşturun:</strong> Sol panelde boş alana sağ tıklayın → <strong>New Group</strong> ile 3 klasör açın:
+              <ul>
+                <li><code>01_Parameters</code> → <code>pDataFolder</code></li>
+                <li><code>02_Staging (Load Off)</code> → <code>stg_orders</code>, <code>stg_order_details</code>, <code>Audit_Orphan_Orders</code></li>
+                <li><code>03_DataModel (Load On)</code> → <code>FactSales</code>, <code>DimCustomers</code>, <code>DimProducts</code>, <code>DimRegions</code>, <code>DimCalendar</code></li>
+              </ul>
+            </li>
+            <li><strong>Applied Steps Yeniden Adlandırma ve Açıklama Ekleme:</strong> Kritik adımlara sağ tıklayın → <strong>Rename</strong> (ör. <code>Fix_P013_UnitPrice</code>, <code>Deduplicate_CustomerID</code>) ve <strong>Properties</strong> penceresinden Türkçe iş kuralı açıklaması ekleyin (adımın yanında küçük <code>ⓘ</code> bilgi ikonu belirir!).</li>
+            <li><strong>Query Dependencies İnceleyin:</strong> <code>View &gt; Query Dependencies (Görünüm &gt; Sorgu Bağımlılıkları)</code> butonuna tıklayın ve tüm veri akışının <code>pDataFolder</code>’dan başlayıp <code>FactSales</code> ve <code>Dim*</code> tablolarına temizce aktığını doğrulayın.</li>
+            <li><strong>Modele Yükleyin (Load):</strong> <code>Home &gt; Close &amp; Apply (Kapat ve Uygula)</code> tıklayın. Power BI Desktop 5 model tablosunu VertiPaq belleğine yükler: <code>DimRegions (8)</code>, <code>DimProducts (26)</code>, <code>DimCustomers (500)</code>, <code>DimCalendar (731)</code>, <code>FactSales (9.554)</code>.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Tam Pipeline Özeti</h2></div>
+          <p><code>Close &amp; Apply</code> tamamlandığında <em>Table view</em> ve <em>Model view</em>’da görmeniz gereken kesin tablo ve satır envanteri:</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Sorgu Adı</th><th>Klasör</th><th>Enable Load</th><th>Include in Refresh</th><th>Kesin Satır Sayısı</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>pDataFolder</code></td><td><code>01_Parameters</code></td><td>—</td><td>—</td><td>Parametre</td></tr>
+                <tr><td><code>stg_orders</code></td><td><code>02_Staging</code></td><td class="cell-warn">Kapalı</td><td>Açık</td><td>3.198 (modelde yok)</td></tr>
+                <tr><td><code>stg_order_details</code></td><td><code>02_Staging</code></td><td class="cell-warn">Kapalı</td><td>Açık</td><td>9.562 (modelde yok)</td></tr>
+                <tr><td><code>DimRegions</code></td><td><code>03_DataModel</code></td><td class="cell-fixed">Açık</td><td>Açık</td><td><strong>8</strong></td></tr>
+                <tr><td><code>DimProducts</code></td><td><code>03_DataModel</code></td><td class="cell-fixed">Açık</td><td>Açık</td><td><strong>26</strong></td></tr>
+                <tr><td><code>DimCustomers</code></td><td><code>03_DataModel</code></td><td class="cell-fixed">Açık</td><td>Açık</td><td><strong>500</strong></td></tr>
+                <tr><td><code>DimCalendar</code></td><td><code>03_DataModel</code></td><td class="cell-fixed">Açık</td><td>Açık</td><td><strong>731</strong></td></tr>
+                <tr><td><code>FactSales</code></td><td><code>03_DataModel</code></td><td class="cell-fixed">Açık</td><td>Açık</td><td><strong>9.554</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: Advanced Editor (<code>let ... in</code>)</h2></div>
+          <p><code>Home &gt; Advanced Editor</code> penceresi bir sorgunun tamamını M kodu olarak gösterir. Her adım bir değişkendir, virgülle (<code>,</code>) ayrılır (son adımda virgül olmaz!) ve <code>in</code> bloğu dışarıya döndürülecek nihai adımı belirtir. İşte parametrik <code>DimProducts</code> sorgusunun üretim kalitesinde tam M betiği:</p>
+
+          <div class="code-block" data-lang="Power Query M">
+            <div class="code-header"><span>Power Query M – Tam Parametrik DimProducts ETL Betiği</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>let
+    // 1. EXTRACT: Parametrik klasörden UTF-8 CSV okuma
+    Source = Csv.Document(
+        File.Contents(pDataFolder & "products.csv"),
+        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.None]
+    ),
+    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+
+    // 2. TRANSFORM: Metin boşlukları ve kategori standardizasyonu
+    TrimmedText = Table.TransformColumns(
+        PromotedHeaders,
+        {{"ProductID", Text.Trim, type text}, {"ProductName", Text.Trim, type text}, {"Category", Text.Trim, type text}}
+    ),
+    FixCategoryCase = Table.ReplaceValue(
+        TrimmedText, "elektronik", "Elektronik", Replacer.ReplaceValue, {"Category"}
+    ),
+
+    // 3. İŞ KURALI: P013 'hatalı_fiyat' değerinin order_details doğrulamalı onarımı
+    FixP013Price = Table.ReplaceValue(
+        FixCategoryCase, "hatalı_fiyat", "8139.73", Replacer.ReplaceValue, {"UnitPrice"}
+    ),
+
+    // 4. TİP DÖNÜŞÜMÜ: Using Locale ("en-US") ile güvenli ondalık dönüşüm
+    TypedNumbers = Table.TransformColumnTypes(
+        FixP013Price,
+        {{"UnitPrice", Currency.Type}, {"UnitCost", Currency.Type}},
+        "en-US"
+    ),
+
+    // 5. ZENGİNLEŞTİRME: Ürün etiketi (Add Column mantığıyla)
+    AddedProductLabel = Table.AddColumn(
+        TypedNumbers, "ProductLabel", each [ProductID] & " - " & [ProductName], type text
+    )
+in
+    AddedProductLabel</code></pre>
+          </div>
+          <p><strong>Refresh (Yenileme) Mekaniği:</strong> Power BI Desktop’ta <code>Home &gt; Refresh</code> tuşuna bastığınızda her <code>Load = On</code> tablosu için M motoru zinciri baştan çalıştırır (<em>Lazy Evaluation</em>: yalnızca nihai sonuca gereken adımlar hesaplanır). Önemli bir ince detay: Bir <code>stg_</code> sorgusunu birden fazla yüklenen tablo referans alıyorsa, Power BI Desktop o kaynak CSV’yi <strong>her hedef tablo için ayrı kez okuyabilir</strong> (önbellek paylaşmaz) — bu yüzden gereksiz derin başvuru zincirlerinden kaçınmak yenileme süresini hızlandırır.</p>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Dağınık Sorgu Yapısı</h4>
+              <ul>
+                <li>6 sorguda 6 ayrı sabit dosya yolu (<code>C:\Users\...\</code>) → Başka bilgisayarda yenileme çöker.</li>
+                <li><code>Changed Type1</code>, <code>Replaced Value3</code> gibi anlamsız 20 adım → Bakımı imkânsız.</li>
+                <li>Staging tabloları da modele yüklü → Model karmaşık ve gereksiz büyük.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Profesyonel ETL Pipeline</h4>
+              <ul>
+                <li>Tek <code>pDataFolder</code> parametresi → Klasör değiştiğinde 10 saniyede tüm proje taşınır.</li>
+                <li>Anlamlı adlandırılmış ve <code>ⓘ</code> açıklamalı Applied Steps → Kendi kendini belgeleyen kod.</li>
+                <li>3 klasör düzeni + Staging <code>Load = Off</code> → Tertemiz 5 tablolu Semantic Model!</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Aradan Adım Silerken Sonraki Adımların Kırılması:</strong> Applied Steps listesinin ortasından bir adımı silerseniz, ondan sonraki adımın referans aldığı sütun veya adım adı kaybolabilir ve zincirleme <code>Expression.Error</code> oluşur.</li>
+            <li><strong>Her Değişiklikten Sonra Tekrar Tekrar <code>Changed Type</code> Eklemek:</strong> 10 adımlık bir sorguda 4 kez <code>Changed Type</code> birikmesi hem okunabilirliği hem Query Folding’i bozar; tip dönüşümlerini mümkün olduğunca tek bir temiz adımda toplayın.</li>
+            <li><strong><code>pDataFolder</code> Sonundaki Ters Eğik Çizgiyi (<code>\</code>) Unutmak:</strong> <code>C:\data\raw</code> ile <code>"orders.csv"</code> birleştiğinde <code>C:\data\raworders.csv</code> hatası çıkar. En güvenli yol <code>Text.End(pDataFolder, 1)</code> kontrolü veya yolu <code>\</code> ile bitirmektir.</li>
+            <li><strong>CSV’de Query Folding Aramak:</strong> “View Native Query” pasif diye CSV sorgusunda hata var sanmak yanlıştır; Native Query yalnızca SQL/OData gibi sorgu motoruna sahip kaynaklarda çalışır.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Kırık Adım Tespiti:</strong> Applied Steps içinde en üstteki <code>Source</code> adımından başlayarak adım adım aşağı tıklayın; hatanın ilk göründüğü adım gerçek kök nedendir.</li>
+            <li><strong>Advanced Editor Sözdizimi Kontrolü:</strong> Alt kısımda <em>“No syntax errors have been detected”</em> yazısını mutlaka görün. Eksik virgül veya yanlış büyük/küçük harfli adım adı (M dili <strong>case-sensitive</strong>’dir!) kırmızı dalgalı çizgiyle gösterilir.</li>
+            <li><strong>Refresh Sırasında Hata Alan Satırları Görme:</strong> <code>Close &amp; Apply</code> sırasında <em>“X errors were loaded”</em> uyarısı çıkarsa <strong>View errors</strong> bağlantısına tıklayın; Power Query hatalı satırları ayrı bir <code>Query Errors</code> klasöründe listeler.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 6.1 – Parametrik Geçiş Testi ve Close &amp; Apply Mutabakatı</span>
+            <p>1. <code>pDataFolder</code> parametresini oluşturup 5 ham CSV + <code>calendar.csv</code> sorgusunun tamamını bu parametreye bağlayın.</p>
+            <p>2. <code>View &gt; Query Dependencies</code> ekranını açıp dairesel bağımlılık veya <code>pDataFolder</code> dışından beslenen unutulmuş bir sabit dosya yolu olup olmadığını kontrol edin.</p>
+            <p>3. <code>Close &amp; Apply</code> yapın ve Power BI Desktop <strong>Table view</strong>’da her bir tablonun alt durum çubuğundaki satır sayılarını doğrulayın.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (Beklenen Table View Satır Sayıları)</summary>
+            <div class="accordion-body">
+              <p><code>Close &amp; Apply</code> sonrası <strong>Table view</strong>’da <strong>yalnızca 5 tablo</strong> görünmeli ve satır sayıları <code>data/clean/</code> referansımızla birebir eşleşmelidir:</p>
+              <ul>
+                <li><code>DimRegions</code>: <strong>8</strong> satır</li>
+                <li><code>DimProducts</code>: <strong>26</strong> satır</li>
+                <li><code>DimCustomers</code>: <strong>500</strong> satır</li>
+                <li><code>DimCalendar</code>: <strong>731</strong> satır</li>
+                <li><code>FactSales</code>: <strong>9.554</strong> satır</li>
+              </ul>
+              <p>Eğer <code>stg_orders</code> veya <code>stg_order_details</code> Table view’da görünüyorsa Power Query’ye dönüp bu iki sorguda <em>Enable Load</em> işaretini kaldırıp tekrar <em>Close &amp; Apply</em> yapın.</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Query Folding, Power Query adımlarının tek bir yerel sorguya (ör. SQL) çevrilip işin kaynak veritabanında yürütülmesidir; CSV dosyalarının sorgu motoru olmadığı için CSV'de klasik folding gerçekleşmez.">
+            <div class="quiz-q">1. Query Folding hakkında aşağıdaki ifadelerden hangisi doğrudur?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Yalnızca CSV dosyalarında çalışır</button>
+              <button class="quiz-opt" type="button">B) Dönüşümlerin yerel sorguya (ör. SQL) çevrilerek kaynak sistemde yürütülmesini sağlar; CSV kaynaklarında klasik folding gerçekleşmez</button>
+              <button class="quiz-opt" type="button">C) DAX formüllerini hızlandıran bir görselleştirme ayarıdır</button>
+              <button class="quiz-opt" type="button">D) Verileri iki kez kopyalar</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="M dili büyük/küçük harfe duyarlıdır ve let bloğundaki her adım (son adım hariç) virgülle ayrılır.">
+            <div class="quiz-q">2. Advanced Editor içindeki bir <code>let ... in</code> M betiği hakkında hangisi doğrudur?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) M dili büyük/küçük harfe duyarsızdır</button>
+              <button class="quiz-opt" type="button">B) <code>in</code> bloğundan sonra da virgül konulur</button>
+              <button class="quiz-opt" type="button">C) M dili büyük/küçük harfe duyarlıdır; <code>let</code> içindeki son adım hariç tüm adımlar virgülle ayrılır</button>
+              <button class="quiz-opt" type="button">D) Advanced Editor sadece SQL kodu kabul eder</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="pDataFolder parametresi tüm sorguların tek noktadan klasör yolunu almasını sağlar; proje başka bilgisayara taşındığında yalnızca tek parametre güncellenir.">
+            <div class="quiz-q">3. 6 farklı CSV sorgusunun tamamını tek bir <code>pDataFolder</code> parametresine bağlamanın en büyük operasyonel faydası nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Proje başka bir bilgisayara veya klasöre taşındığında tüm sorguların tek bir parametre değişikliğiyle hatasız yenilenebilmesi</button>
+              <button class="quiz-opt" type="button">B) CSV dosyasının boyutunu yarıya indirmesi</button>
+              <button class="quiz-opt" type="button">C) Otomatik olarak Star Schema ilişkilerini kurması</button>
+              <button class="quiz-opt" type="button">D) DAX ölçülerini otomatik yazması</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Tebrikler! <strong>Bölüm 1 (Temeller &amp; Power Query / ETL)</strong> aşamasını eksiksiz tamamladınız. Temiz ve doğrulanmış 5 tablomuz artık Power BI Desktop’ın VertiPaq belleğinde. <strong>Modül 7</strong> ile <strong>Veri Modelleme ve Star Schema</strong> mimarisine geçiyor, bu 5 tabloyu yüksek performanslı bir analitik modele dönüştürüyoruz.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-query/query-folding-basics" target="_blank" rel="noopener noreferrer">Microsoft Learn – Query folding basics in Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/power-query-query-parameters" target="_blank" rel="noopener noreferrer">Microsoft Learn – Parameters in Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/best-practices" target="_blank" rel="noopener noreferrer">Microsoft Learn – Best practices when working with Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/connect-data/refresh-include-in-report-refresh" target="_blank" rel="noopener noreferrer">Microsoft Learn – Understanding “Include in report refresh”</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-05-append-ve-merge-queries.html">← Modül 5: Append ve Merge Queries</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-07-veri-modelleme-ve-star-schema.html">Modül 6’yı Tamamla ve Modül 7’ye Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

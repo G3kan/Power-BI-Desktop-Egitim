@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 16: Görsel Başlıklarının ve Tablo/Matris Alanlarının Sabitlenmesi, Filtre ve Etkileşim Yönetimi | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="16">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 4 • Görselleştirme &amp; Dashboard</span>
+            <span class="badge badge-info">Modül 16 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 50 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 15</span>
+          </div>
+          <h1>Modül 16: Görsel Başlıklarının ve Uygun Tablo/Matris Alanlarının Sabitlenmesi, Filtrelerin ve Görsel Etkileşimlerin Yönetimi</h1>
+          <p class="hero-lead">Raporlarınızı son kullanıcı için hatasız ve sarsılmaz hâle getirin: Visual Header ve dinamik başlık yönetimi, Matrix <code>Layout &gt; Freeze &gt; Row headers</code>, sütun genişliği sabitleme, Filters paneli kilitleme/gizleme, Sync Slicers ve <code>Edit interactions</code> kontrolünü öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li>Görsel başlıklarını (<strong>Title</strong>) dinamik DAX ile standartlaştırabilecek, <strong>Visual Header (Header icons)</strong> ikonlarını gereksiz karmaşadan arındırıp bilgilendirici <em>Help tooltip</em> ekleyebilecek ve <strong>Lock objects</strong> ile görsel konumlarını sabitleyebileceksiniz.</li>
+            <li><strong>Matrix</strong> görselinde <strong><code>Layout &gt; Freeze &gt; Row headers</code></strong> ile yatay kaydırmada satır başlıklarını, <strong><code>Auto-size width = Off</code></strong> ile tablo/matris sütun genişliklerini ve dikey kaydırmada sütun başlıklarını (sticky headers) yönetebileceksiniz.</li>
+            <li><strong>Filters pane</strong> üzerindeki 4 filtre kapsamını (<em>Visual, Page, Report, Drill-through</em>), <strong>Lock filter</strong> (🔒) ve <strong>Hide filter</strong> (👁️) kurallarını ve <strong>Sync Slicers</strong> panelini doğru kurgulayabileceksiniz.</li>
+            <li><strong><code>Format &gt; Edit interactions</code></strong> ile görseller arasındaki <em>Filter</em>, <em>Highlight</em> ve <em>None</em> etkileşimlerini yöneterek KPI kartları ve trend grafiklerindeki okunabilirliği maksimuma çıkarabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p>Birçok Power BI raporu geliştiricinin ekranında güzel görünür; ancak bir yönetici Slicer değiştirdiğinde matrisin sütun genişlikleri zıplar, yatay kaydırırken hangi satırda (ürün/bölge) olduğu kaybolur, bir çubuğa tıklayınca trend grafiği garip biçimde soluklaşır veya gereksiz görsel üst menü ikonları başlığın üstüne biner. Bu modül, kurumsal üretim kalitesindeki <strong>4 kontrol mekanizmasını</strong> kapsar:</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Kontrol Alanı</th><th>Power BI Desktop Ayar Yolu (Güncel)</th><th>Çözdüğü Problem</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Görsel Başlığı &amp; Visual Header</strong></td>
+                  <td><code>Format &gt; General &gt; Title</code> &amp; <code>Header icons</code> • <code>View &gt; Lock objects</code></td>
+                  <td>Başlık kaymasını, hover ikon karmaşasını ve tasarım sırasında görsellerin yanlışlıkla sürüklenmesini önler; <code>ⓘ</code> yardım ikonu ekler.</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Tablo / Matris Alan Sabitleme</strong></td>
+                  <td>Matrix: <code>Format &gt; Layout &gt; Freeze &gt; Row headers</code><br>Table/Matrix: <code>Column headers &gt; Options &gt; Auto-size width = Off</code></td>
+                  <td>Geniş aylık/çeyreklik matrislerde sağa kaydırırken <em>Kategori/Ürün</em> sütunlarını sabit tutar; filtre değişince sütunların titremesini/daralmasını engeller.</td>
+                </tr>
+                <tr>
+                  <td><strong>3. Filtre &amp; Slicer Yönetimi</strong></td>
+                  <td><code>Filters pane (🔒 Lock / 👁️ Hide)</code> • <code>View &gt; Sync slicers</code></td>
+                  <td>Kritik iş kuralı filtrelerinin (ör. <code>Top 5</code> veya <code>Tamamlandı</code>) kazara silinmesini önler ve sayfalar arası Slicer uyumunu sağlar.</td>
+                </tr>
+                <tr>
+                  <td><strong>4. Görsel Etkileşimleri</strong></td>
+                  <td><code>Format &gt; Edit interactions</code> (Filter / Highlight / None)</td>
+                  <td>Çubuk grafiklerde <em>Highlight</em> karmaşası yerine net <em>Filter</em> uygular; kıyaslama KPI’larını (<em>None</em>) sabit tutar.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Bu Kontroller Kurumsal Raporların Olmazsa Olmazıdır?</h2></div>
+          <ul>
+            <li><strong>Matrix Satır Başlığı Sabitleme (Freeze Row Headers):</strong> 24 aylık (<code>2024-01</code> … <code>2025-12</code>) bir Matrix’te sağa doğru 2025 Aralık sütununa kaydırdığınızda <code>Category / ProductName</code> sütunu ekrandan çıkarsa hangi ürünün rakamına baktığınızı kaybedersiniz! Güncel Power BI Desktop’ta <strong><code>Layout &gt; Freeze &gt; Row headers</code></strong> (varsayılan açık gelir ve istenirse sağ tıkla anlık değiştirilebilir) sol satır başlıklarını Excel’deki <em>Freeze Panes</em> gibi sabit tutar; sütun başlıkları ise dikey kaydırmada otomatik sabit kalır (sticky headers).</li>
+            <li><strong><code>Auto-size width = Off</code> Neden Şarttır?</strong> Varsayılan olarak Table ve Matrix’te <em>Auto-size width</em> açıktır. Kullanıcı <code>2024</code>’ten <code>2025</code>’e geçtiğinde bir sayı 1 karakter uzarsa tüm sütunlar yeniden hesaplanıp genişler/daralır ve yatay kaydırma çubuğu çıkar! Genişlikleri manuel ayarlayıp <strong><code>Auto-size width = Off</code></strong> yapmak tablo düzenini kilitler.</li>
+            <li><strong>Highlight vs. Filter Farkı:</strong> Varsayılan olarak bir çubuk grafiğe (ör. <code>Elektronik</code>) tıkladığınızda diğer çubuk grafik (ör. <em>Bölgesel Satış</em>) <strong>Cross-highlight</strong> yapar: çubukların %77’si soluk gri, sadece %23’ü koyu mavi görünür ve 8 bölgenin kendi içindeki sıralaması okunamaz! Bunu <strong>Filter</strong>’a çevirdiğinizde Bölgesel Satış grafiği yalnızca Elektronik’in 8 bölge sıralamasını tam boy ve kristal netliğinde gösterir!</li>
+          </ul>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Üç sayfalık raporumuzda (<em>Yönetici Özeti</em>, <em>Ürün &amp; Kârlılık</em>, <em>Bölge &amp; Müşteri</em>) Genel Müdür 1. sayfada <code>Year = 2025</code> seçip 2. sayfaya geçtiğinde 2024 verilerini görmek istemiyor → <strong>Sync Slicers</strong> ile <code>Year</code> dilimleyicisini 3 sayfada senkronize ediyoruz. Ayrıca 1. sayfadaki <em>Top 5 Ürün</em> grafiğinin arka planındaki <code>Top 5</code> görsel filtresini <strong>Hide filter (👁️)</strong> + <strong>Lock filter (🔒)</strong> yaparak son kullanıcının Filters panelinden yanlışlıkla silmesini engelliyoruz.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+
+          <h3>A) Görsel Başlıkları (Title) ve Visual Header İkonları</h3>
+          <ol class="steps-list">
+            <li><strong>Sabit &amp; Dinamik Başlık Standardı:</strong> Ana grafikte <code>Format &gt; General &gt; Title</code> → <em>Text</em> yanındaki <strong><code>fx</code></strong> butonuna tıklayın → <code>[Seçili Kategori Başlığı]</code> ölçüsünü bağlayın. Alt başlık (<em>Subtitle</em>) açıp <code>"Birim: TL | Kaynak: Temiz Satış Modeli"</code> yazın ve ince bir <em>Divider</em> çizgisi ekleyin.</li>
+            <li><strong>Visual Header Temizliği:</strong> <code>Format &gt; General &gt; Header icons &gt; Icons</code> bölümünde:
+              <ul>
+                <li>KPI kartlarında <em>Filter</em>, <em>Focus mode</em> ve <em>More options</em> ikonlarını gereksiz kalabalığı önlemek için <strong>Off</strong> yapın.</li>
+                <li>Ana analiz grafiklerinde <strong>Help tooltip = On</strong> açın ve <em>Help tooltip text</em> kutusuna kısa iş tanımı yazın (ör. <em>“Brüt Kâr = Net Satış − (Adet × Birim Maliyet)”</em>). Kullanıcı <code>?</code> ikonunun üzerine gelince formül tanımını görür!</li>
+              </ul>
+            </li>
+            <li><strong>Nesneleri Kilitleyin:</strong> Sayfa düzeni bittiğinde <code>View &gt; Lock objects (Nesneleri kilitle)</code> kutucuğunu işaretleyin ki yanlışlıkla hiçbir görselin konumu/boyutu kaymasın.</li>
+          </ol>
+
+          <h3>B) Tablo ve Matris Alanlarının Sabitlenmesi</h3>
+          <ol class="steps-list">
+            <li><strong>Matrix Yatay Kaydırmada Satır Başlığı Sabitleme:</strong> 24 aylık (<code>YearMonth</code> sütunlu) Kârlılık Matrix’ini seçin → <strong><code>Format visual &gt; Layout &gt; Freeze &gt; Row headers = On</code></strong> olduğunu doğrulayın. Yatay kaydırma çubuğunu en sağa (<code>2025-12</code>) çektiğinizde <code>Category / ProductName</code> sütunlarının solda sabit kaldığını test edin!</li>
+            <li><strong>Sütun Genişliği Sabitleme:</strong> Table ve Matrix görsellerinde her sütunun genişliğini okunaklı biçimde elinizle ayarlayın, ardından <strong><code>Format visual &gt; Column headers &gt; Options &gt; Auto-size width = Off</code></strong> yapın (ve gerekiyorsa <em>Text wrap = On</em>).</li>
+          </ol>
+
+          <h3>C) Filtreler, Sync Slicers ve Edit Interactions</h3>
+          <ol class="steps-list">
+            <li><strong>Filtre Kilitleme ve Gizleme:</strong> <em>Filters</em> panelinde <em>Top 5 Ürün</em> grafiğinin <code>ProductLabel is Top 5</code> filtresinde <strong>🔒 (Lock)</strong> ve <strong>👁️ (Hide)</strong> simgelerini aktif edin. Rapor düzeyinde sabit bir kural varsa (ör. <em>Filters on all pages</em>) yalnızca yönetici değiştirmemeli dediğiniz filtreleri kilitleyin.</li>
+            <li><strong>Sync Slicers Kurulumu:</strong> <code>View &gt; Sync slicers</code> panelini açın. <code>Year</code> ve <code>OrderStatus</code> dilimleyicilerini seçip hangi sayfalarda <strong>Sync (🔄)</strong> olacağını ve hangilerinde <strong>Visible (👁️)</strong> olacağını işaretleyin (gizli Tooltip/Drill Through sayfalarında <em>Sync</em> kapalı bırakın!).</li>
+            <li><strong>Edit Interactions Yapılandırması:</strong>
+              <ul>
+                <li><em>Kategori Performansı</em> grafiğini seçin → <code>Format &gt; Edit interactions (Etkileşimleri düzenle)</code> tıklayın.</li>
+                <li>Diğer tüm görsellerin sağ üstünde küçük 3 ikon belirecektir: <strong>Filter (Huni)</strong>, <strong>Highlight (Pasta)</strong>, <strong>None (Yasak)</strong>.</li>
+                <li><em>Bölgesel Satış</em> ve <em>Top 5 Ürün</em> grafiklerinde varsayılan <em>Highlight</em> yerine <strong>Filter (Huni)</strong> seçin!</li>
+                <li>Eğer sayfada <em>“Şirket Geneli Sabit Kıyas (99,07M TL)”</em> kartınız varsa onun üzerinde <strong>None</strong> seçin ki hiçbir tıklamadan etkilenmesin.</li>
+                <li>İşiniz bitince tekrar <code>Format &gt; Edit interactions</code> tıklayıp düzenleme modundan çıkın!</li>
+              </ul>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Etkileşim Matrisi Planı</h2></div>
+          <p><code>Yönetici Özeti</code> sayfasındaki kaynak → hedef görsel etkileşim tablosu:</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Kaynak Görsel (Tıklanan)</th><th>→ KPI Kartları</th><th>→ Aylık Trend</th><th>→ Bölgesel Satış</th><th>→ Top 5 Ürün</th><th>→ Sabit Şirket Kıyas Kartı</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Kategori Performansı</strong></td><td class="cell-fixed">Filter</td><td class="cell-fixed">Filter</td><td class="cell-fixed"><strong>Filter</strong> <em>(Highlight değil!)</em></td><td class="cell-fixed"><strong>Filter</strong></td><td class="cell-warn">None</td></tr>
+                <tr><td><strong>Bölgesel Satış</strong></td><td class="cell-fixed">Filter</td><td class="cell-fixed">Filter</td><td>—</td><td class="cell-fixed"><strong>Filter</strong></td><td class="cell-warn">None</td></tr>
+                <tr><td><strong>Müşteri Segmentleri</strong></td><td class="cell-fixed">Filter</td><td class="cell-fixed">Filter</td><td class="cell-fixed"><strong>Filter</strong></td><td class="cell-fixed"><strong>Filter</strong></td><td class="cell-warn">None</td></tr>
+                <tr><td><strong>Slicer’lar (Yıl/Durum)</strong></td><td class="cell-fixed">Filter</td><td class="cell-fixed">Filter</td><td class="cell-fixed">Filter</td><td class="cell-fixed">Filter</td><td class="cell-warn">None <em>(isteğe bağlı)</em></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: Varsayılan Etkileşim Kuralını Değiştirme ve Filtre Önceliği</h2></div>
+          <ul>
+            <li><strong>Varsayılanı Global Olarak “Filter” Yapma İpucu:</strong> Power BI Desktop’ta <code>File &gt; Options &gt; Current File &gt; Report settings &gt; Change default visual interaction from cross highlighting to cross filtering</code> seçeneğini işaretlerseniz bu rapordaki tüm yeni görseller varsayılan olarak <em>Highlight</em> yerine <strong>Filter</strong> ile açılır — 50 görseli tek tek düzeltmekten kurtulursunuz!</li>
+            <li><strong>4 Filtre Katmanının Birleşme Kuralı (VE / AND Mantığı):</strong> Bir görseldeki nihai Filter Context = <code>Report-level Filters</code> ∩ <code>Page-level Filters</code> ∩ <code>Slicers</code> ∩ <code>Visual-level Filters</code> ∩ <code>Cross-filter Interactions</code>. Tüm katmanlar kesişim (AND) mantığıyla birleşir.</li>
+            <li><strong>Görsel Başlığı Hover Çakışması:</strong> Visual Header varsayılan olarak görselin hemen üst kenarına oturur. Görselin üstünde yeterli boşluk (<code>12–16px</code>) bırakılmazsa veya üstteki başka bir görsel çok yakınsa Visual Header yukarıda kalan görseli örter; hizalama boşlukları bu yüzden önemlidir.</li>
+          </ul>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Kontrolsüz Rapor</h4>
+              <ul>
+                <li>24 aylık Matrix’te sağa kaydırınca ürün isimleri kayboluyor; filtre değişince sütun genişlikleri titriyor.</li>
+                <li>Kategori seçince Bölgesel Satış grafiği soluk <em>Highlight</em> yapıyor; sıralama okunmuyor.</li>
+                <li>Sayfa 1’de <code>2025</code> seçip Sayfa 2’ye geçince hâlâ <code>2024+2025</code> görünüyor.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Sertleştirilmiş Kurumsal Rapor</h4>
+              <ul>
+                <li><code>Freeze Row headers = On</code> ve <code>Auto-size width = Off</code> ile kaya gibi sabit Matrix!</li>
+                <li>Tüm çapraz etkileşimler net <strong>Filter</strong>, sabit kıyas kartı <strong>None</strong>.</li>
+                <li><code>Sync Slicers</code> ile çok sayfalı bütünlük, <code>🔒 Lock / 👁️ Hide</code> ile güvenli Filters paneli, <code>?</code> Help tooltip ile kendi kendini açıklayan görseller!</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong><code>Edit interactions</code> Modunu Kapatmayı Unutmak:</strong> Düzenleme modu açık kalırsa tuvaldeki her görselin tepesinde filtre/yasak simgeleri kalır ve tasarım kalabalıklaşır.</li>
+            <li><strong>Filters Panelini Tamamen Gizleyip Aktif Filtreleri Saklamak:</strong> Kullanıcı hangi filtrelerin aktif olduğunu göremezse rakamları yanlış yorumlar. Yalnızca teknik filtreleri (<code>Top 5</code>, <code>IsNotBlank</code>) gizleyin; iş kurallarını (ör. <code>OrderStatus = Tamamlandı</code>) ya görünür + kilitli tutun ya da alt başlıkta açıkça yazın!</li>
+            <li><strong>Sync Slicers’ı Gizli Drill Through / Tooltip Sayfalarına Bağlamak:</strong> Tooltip sayfasına Slicer senkronize etmek gereksiz filtre çakışmaları doğurabilir.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>“Bu Görsel Neden Farklı Sayı Gösteriyor?” Tespiti:</strong> Her görselin sağ üstündeki <strong>Filter icon (Huni)</strong> üzerine fareyle gelin! Power BI, o görseli o anda etkileyen <strong>tüm aktif filtreleri</strong> (Slicer + Page + Report + Visual + Cross-filter) listeleyen bir özet açar; gizli bir filtreyi 2 saniyede yakalarsınız!</li>
+            <li><strong>Matrix’te Sütun Genişlikleri Hâlâ Zıplıyorsa:</strong> Sadece <em>Column headers</em> değil <em>Row headers</em> altında da genişliği sabitleyip <code>Auto-size width = Off</code> olduğunu doğrulayın.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 16.1 – Sabit Matrix + Cross-Filter + Help Tooltip Uygulaması</span>
+            <p>1. <code>Ürün &amp; Kârlılık</code> sayfasındaki 24 aylık Matrix’te <code>Layout &gt; Freeze &gt; Row headers = On</code> ve <code>Auto-size width = Off</code> ayarlarını uygulayın.</p>
+            <p>2. <code>Yönetici Özeti</code> sayfasında <em>Report settings</em> üzerinden varsayılan çapraz etkileşimi <strong>Cross filtering</strong> yapın ve bir <em>“Tüm Zamanlar Şirket Cirosu (Sabit)”</em> kartının tüm grafiklerle etkileşimini <strong>None</strong> ayarlayın.</p>
+            <p>3. <em>Kategori Performansı</em> grafiğine <code>?</code> Help tooltip ekleyip <code>"Sütunlar: Toplam Net Satış (TL), Çizgi: Brüt Kâr Marjı (%)"</code> açıklamasını yazın.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (Doğrulama Senaryosu)</summary>
+            <div class="accordion-body">
+              <ol>
+                <li>Matrix’te yatay kaydırma çubuğunu <code>2025-12</code> sütununa çekin → Sol taraftaki <code>Category / ProductName</code> sütunu sabit görünmeye devam etmelidir.</li>
+                <li><em>Kategori Performansı</em> grafiğinde <code>Elektronik</code> sütununa tıklayın → <em>Bölgesel Satış</em> ve <em>Top 5 Ürün</em> grafikleri soluk highlight yerine tam boy filtreli olarak Elektronik liderlerini göstermeli; <em>Sabit Şirket Cirosu</em> kartı ise değişmeden <strong><code>99.070.384,59 TL</code></strong> kalmalıdır.</li>
+                <li><em>Kategori Performansı</em> başlığının üzerine gelin → Sağ üstte <code>?</code> ikonu belirip yazdığınız tanım metnini göstermelidir.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Güncel Power BI Desktop'ta Matrix görselinin satır başlıkları yatay kaydırmada Format > Layout > Freeze > Row headers ayarıyla sabitlenir.">
+            <div class="quiz-q">1. 24 aylık geniş bir <strong>Matrix</strong> görselinde sağa kaydırırken soldaki Kategori/Ürün başlıklarının ekranda sabit kalmasını sağlayan güncel Power BI Desktop ayarı hangisidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Auto date/time = On</button>
+              <button class="quiz-opt" type="button">B) <code>Format visual &gt; Layout &gt; Freeze &gt; Row headers = On</code></button>
+              <button class="quiz-opt" type="button">C) Bi-directional cross-filtering</button>
+              <button class="quiz-opt" type="button">D) Merge Queries</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Auto-size width açık bırakıldığında filtre değişimlerinde sütun genişlikleri dinamik olarak yeniden hesaplanır ve düzen zıplar; kapatıldığında elle ayarladığınız genişlikler sabit kalır.">
+            <div class="quiz-q">2. Slicer değiştirildiğinde Table/Matrix sütun genişliklerinin kaymasını ve düzenin bozulmasını önlemek için hangi ayar <strong>Off</strong> yapılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) <code>Column headers &gt; Options &gt; Auto-size width</code></button>
+              <button class="quiz-opt" type="button">B) <code>Stepped layout</code></button>
+              <button class="quiz-opt" type="button">C) <code>Column subtotals</code></button>
+              <button class="quiz-opt" type="button">D) <code>Data labels</code></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Format > Edit interactions ile hedef görsel üzerinde Filter (huni) veya None (yasak) seçilerek çapraz vurgulama (highlight) yerine tam filtreleme veya sabit kalma sağlanır.">
+            <div class="quiz-q">3. Bir kategori çubuğuna tıklandığında <em>Bölgesel Satış</em> grafiğinin soluklaşmak (Highlight) yerine yalnızca o kategorinin satışlarını tam boy göstermesi için ne yapılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) İki tablo arasındaki ilişkiyi silmek</button>
+              <button class="quiz-opt" type="button">B) Bölgesel Satış grafiğini gizlemek</button>
+              <button class="quiz-opt" type="button">C) <code>Format &gt; Edit interactions</code> ile hedef grafikte etkileşimi <strong>Filter</strong> olarak değiştirmek</button>
+              <button class="quiz-opt" type="button">D) Bookmark eklemek</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p><strong>Bölüm 4 (Görselleştirme &amp; Dashboard)</strong> tamamlandı! Raporumuz hem estetik hem de etkileşim açısından üretime hazır görünüyor. Ancak kurumsal bir analist, rakamları doğrulamadan raporu asla teslim etmez! <strong>Modül 17</strong> ile <strong>10 Maddelik Veri Modeli ve Rapor Kalite Kontrolü</strong>, ardından <strong>Performans Optimizasyonu (Modül 18)</strong> ve <strong>Baştan Sona Bitirme Projesi (Modül 19)</strong> aşamasına geçiyoruz.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/visuals/desktop-matrix-visual" target="_blank" rel="noopener noreferrer">Microsoft Learn – Matrix visual (Freeze row headers &amp; layout)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/service-reports-visual-interactions" target="_blank" rel="noopener noreferrer">Microsoft Learn – Change how visuals interact in a Power BI report</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/power-bi-report-add-filter" target="_blank" rel="noopener noreferrer">Microsoft Learn – Add a filter to a report in Power BI (Lock &amp; Hide filters)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-slicers#sync-and-use-slicers-on-other-pages" target="_blank" rel="noopener noreferrer">Microsoft Learn – Sync slicers across report pages</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-15-matris-tablo-slicer-drill-tooltip-cf.html">← Modül 15: Matrix, Drill, Tooltip ve CF</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-17-veri-modeli-ve-rapor-kalite-kontrolu.html">Modül 16’yı Tamamla ve Modül 17’ye Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

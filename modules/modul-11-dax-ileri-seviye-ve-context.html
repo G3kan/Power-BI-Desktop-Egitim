@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 11: DAX İleri Seviye Hesaplamalar ve Context | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="11">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 3 • DAX &amp; Time Intelligence</span>
+            <span class="badge badge-info">Modül 11 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 70 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 10</span>
+          </div>
+          <h1>Modül 11: DAX İleri Seviye Hesaplamalar ve Context</h1>
+          <p class="hero-lead">DAX motorunun kalbine inin: <strong>Row Context</strong>, <strong>Filter Context</strong> ve <strong>Context Transition</strong> mekanizmaları; <strong><code>CALCULATE</code></strong>’in filtre bağlamını nasıl değiştirdiği; <code>SUMX</code>, <code>AVERAGEX</code>, <code>RELATED</code>, <code>RELATEDTABLE</code>, <code>FILTER</code>, <code>ALL</code>, <code>ALLEXCEPT</code>, <code>REMOVEFILTERS</code>, <code>SELECTEDVALUE</code> ve <code>USERELATIONSHIP</code> derin analizi.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Row Context (Satır Bağlamı)</strong>, <strong>Filter Context (Filtre Bağlamı)</strong> ve <strong>Context Transition (Bağlam Geçişi)</strong> kavramlarını adım adım değerlendirme sırasıyla açıklayabileceksiniz.</li>
+            <li><strong><code>CALCULATE</code></strong> fonksiyonunun mevcut filtre bağlamını nasıl değiştirdiğini (filtre ekleme, mevcut filtrenin üzerine yazma, filtreyi kaldırma ve Context Transition tetikleme) 4 ayrı senaryo üzerinden kanıtlayabileceksiniz.</li>
+            <li>İteratör fonksiyonları (<code>SUMX</code>, <code>AVERAGEX</code>) ve ilişki köprüleri (<code>RELATED</code>, <code>RELATEDTABLE</code>) ile <strong>Toplam Maliyet</strong>, <strong>Brüt Kâr</strong> ve <strong>Kâr Marjı %</strong> ölçülerini yazabileceksiniz.</li>
+            <li><code>FILTER</code>, <code>ALL</code>, <code>ALLEXCEPT</code> ve <code>REMOVEFILTERS</code> ile kategori içi pay (<code>P013 = %33,51 Ofis payı</code>) ve genel pay (<code>%8,00</code>) hesaplayabileceksiniz.</li>
+            <li><code>SELECTEDVALUE</code> ile dinamik başlıklar ve <code>USERELATIONSHIP</code> ile pasif <code>DimRegions → DimCustomers</code> ilişkisini yönetebileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA (CONTEXT MİMARİSİ) -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş: Evaluation Context (Row, Filter ve Context Transition)</h2></div>
+          <p>Bir DAX formülü her çalıştırıldığında aynı formül farklı hücrelerde farklı sonuçlar üretir. Bunun nedeni <strong>Evaluation Context (Değerlendirme Bağlamı)</strong>’dır. DAX’ı gerçekten anlayanlarla formül ezberleyenleri ayıran 3 temel mekanizma vardır:</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart LR
+    FC["1. FILTER CONTEXT\nSlicer + Satır/Sütun Başlığı\n+ Filters Paneli"] --> CALC["2. CALCULATE()\nFiltre Ekler / Üzerine Yazar\n/ Kaldırır + Context Transition"]
+    RC["ROW CONTEXT\nCalculated Column veya\nSUMX / AVERAGEX / FILTER\n(Mevcut satırı bilir)"] -.->|"CALCULATE veya\nÖlçü Çağrısı ile!"| CALC
+    CALC --> EVAL["3. NİHAİ HESAPLAMA\nYeni Filtrelenmiş Tablo Üzerinde\nSUM / DISTINCTCOUNT / DIVIDE"]
+            </div>
+            <p class="diagram-caption">Şekil 11.1 – DAX değerlendirme motorunda Filter Context, Row Context ve CALCULATE etkileşimi.</p>
+          </div>
+
+          <details class="accordion" open>
+            <summary>Derin Kavram 1: Row Context (Satır Bağlamı)</summary>
+            <div class="accordion-body">
+              <p><strong>Row Context</strong>, <em>“şu an tablonun tam olarak hangi satırındayım?”</em> bilgisidir. Yalnızca iki yerde otomatik oluşur: (1) bir <strong>Calculated Column</strong> içinde, (2) <strong>İteratör</strong> fonksiyonların (<code>SUMX</code>, <code>AVERAGEX</code>, <code>FILTER</code>, <code>ADDCOLUMNS</code>) ikinci parametresinde.</p>
+              <p><strong>Kritik Gerçek:</strong> Row Context ilişkiler üzerinden <strong>otomatik filtre yaymaz!</strong> <code>FactSales</code> satırında dönerken <code>DimProducts[UnitCost]</code> sütununa ulaşmak için <code>RELATED(DimProducts[UnitCost])</code> köprüsünü çağırmak zorundasınız (çok → bir yönü). Tersi yönde (<code>DimProducts</code>’tan <code>FactSales</code>’e, bir → çok yönü) ise <code>RELATEDTABLE(FactSales)</code> kullanılır.</p>
+            </div>
+          </details>
+
+          <details class="accordion" open>
+            <summary>Derin Kavram 2: Filter Context (Filtre Bağlamı)</summary>
+            <div class="accordion-body">
+              <p><strong>Filter Context</strong>, bir ölçünün hesaplanmasından <strong>önce</strong> tabloları daraltan tüm aktif filtrelerin kümesidir. Kaynakları: (1) Görselin satır/sütun eksenleri (ör. matriste <code>Category = "Elektronik"</code> satırı), (2) Sayfadaki Slicer’lar (ör. <code>Year = 2025</code>), (3) Filters paneli, (4) Diğer görsellerden gelen çapraz filtreler, (5) <strong><code>CALCULATE</code></strong> tarafından eklenen/değiştirilen filtreler.</p>
+              <p>Filter Context, Star Schema ilişkileri boyunca <code>1 → *</code> yönünde <strong>otomatik yayılır</strong>!</p>
+            </div>
+          </details>
+
+          <details class="accordion" open>
+            <summary>Derin Kavram 3: Context Transition (Bağlam Geçişi) — DAX’ın En Kritik Sırrı!</summary>
+            <div class="accordion-body">
+              <p>Bir <strong>Row Context</strong> içindeyken (ör. <code>AVERAGEX(VALUES(FactSales[OrderID]), [Toplam Satış])</code> veya <code>DimProducts</code> üzerinde bir Calculated Column içinde) <strong><code>CALCULATE(...)</code></strong> çağırdığınızda — ya da unutmayın, <strong>her Measure çağrısının etrafında görünmez bir <code>CALCULATE()</code> vardır!</strong> — DAX mevcut satırdaki tüm sütun değerlerini <em>Row Context</em>’ten alıp <strong>Filter Context</strong> filtresine dönüştürür!</p>
+              <p><strong>Somut İzleme:</strong> <code>AVERAGEX(VALUES(FactSales[OrderID]), [Toplam Satış])</code> formülünde <code>VALUES(FactSales[OrderID])</code> 3.198 benzersiz sipariş listesi üretir. <code>AVERAGEX</code> her bir <code>OrderID</code> için döner (Row Context). İçeride <code>[Toplam Satış]</code> ölçüsü çağrıldığında <strong>Context Transition</strong> tetiklenir: mevcut <code>OrderID = "O00001"</code> değeri bir Filter Context filtresine dönüşür, <code>FactSales</code> sadece <code>O00001</code> satırlarına süzülür ve o siparişin toplamı bulunur! Sonra 3.198 sipariş tutarının ortalaması alınır → <strong><code>30.978,86 TL</code></strong>! Eğer <code>[Toplam Satış]</code> yerine doğrudan <code>SUM(FactSales[LineTotal])</code> yazsaydınız (gizli <code>CALCULATE</code> olmadığı için Context Transition olmazdı!) her sipariş için tüm tablonun toplamı (<code>99.070.384,59 TL</code>) dönerdi!</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN CALCULATE'E İHTİYAÇ DUYULUR? (4 SENARYO DERİN ANALİZ) -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden <code>CALCULATE</code> DAX’ın En Önemli Fonksiyonudur? (4 Senaryo Analizi)</h2></div>
+          <p><code>CALCULATE(&lt;expression&gt;, &lt;filter1&gt;, &lt;filter2&gt;, ...)</code>, DAX dilinde <strong>Filter Context’i doğrudan değiştirebilen tek ana fonksiyondur</strong>. Yalnızca formül ezberlemek yerine <code>CALCULATE</code>’in 4 farklı senaryoda nasıl davrandığını gerçek proje verimizle inceleyelim:</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Senaryo</th><th>DAX Formülü</th><th>Filter Context’te Ne Değişir?</th><th>Örnek Sonuç (Matris: <code>Category = "Spor"</code> satırında)</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Yeni Filtre Ekleme</strong> (Farklı sütun)</td>
+                  <td><code>CALCULATE([Toplam Satış], FactSales[OrderStatus] = "Tamamlandı")</code></td>
+                  <td>Mevcut <code>Category = "Spor"</code> filtresini <strong>korur</strong> ve üstüne <code>OrderStatus = "Tamamlandı"</code> ekler (VE mantığı).</td>
+                  <td class="cell-fixed">Spor’un sadece tamamlanan satışı: <strong><code>18.501.249,73 TL</code></strong> (Genel toplam: <code>76.692.814,56 TL</code>)</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Mevcut Filtrenin Üzerine Yazma</strong> (Aynı sütun!)</td>
+                  <td><code>CALCULATE([Toplam Satış], DimProducts[Category] = "Elektronik")</code></td>
+                  <td>Görselden gelen <code>Category = "Spor"</code> filtresini <strong>siler ve yerine <code>"Elektronik"</code> yazar</strong>! (<code>KEEPFILTERS</code> kullanılmadıkça üzerine yazar!)</td>
+                  <td class="cell-warn">Spor satırında bile Elektronik satışı görünür: <strong><code>22.989.562,26 TL</code></strong>!</td>
+                </tr>
+                <tr>
+                  <td><strong>3. Filtre Kaldırma</strong> (Payda hesabı)</td>
+                  <td><code>CALCULATE([Toplam Satış], REMOVEFILTERS(DimProducts[Category]))</code></td>
+                  <td>Görseldeki <code>Category = "Spor"</code> filtresini tamamen <strong>kaldırır</strong>; diğer dilimleyiciler (ör. <code>Year = 2025</code>) kalır.</td>
+                  <td class="cell-new">Spor satırında tüm kategorilerin toplamı: <strong><code>99.070.384,59 TL</code></strong> → Pay = <code>23,88M / 99,07M = %24,11</code>!</td>
+                </tr>
+                <tr>
+                  <td><strong>4. Pasif İlişki Açma + Context Transition</strong></td>
+                  <td><code>CALCULATE(COUNTROWS(DimCustomers), USERELATIONSHIP(DimRegions[RegionID], DimCustomers[RegionID]))</code></td>
+                  <td>Yalnızca bu hesaplama için kesikli <code>DimRegions → DimCustomers</code> ilişkisini aktif yapar.</td>
+                  <td class="cell-fixed">Kıbrıs: <strong><code>77</code></strong>, Marmara: <strong><code>49</code></strong>, Toplam: <strong><code>500</code></strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout callout-tip">
+            <span class="callout-title">İnce Ayrıntı: <code>CALCULATE</code> İçinde Sütun Filtresi vs. <code>KEEPFILTERS</code></span>
+            Eğer Senaryo 2’de Spor satırının üzerine yazmak değil, kesişim almak (Spor satırında <code>BLANK</code>, sadece Elektronik satırında <code>22.989.562,26 TL</code> görmek) istiyorsanız filtreyi <code>KEEPFILTERS(DimProducts[Category] = "Elektronik")</code> şeklinde sarmalarsınız.
+          </div>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>CFO ve Satış Direktörü şu 5 soruyu aynı ekranda görmek istiyor:</p>
+          <ol>
+            <li><strong>Brüt Kâr ve Kâr Marjı %:</strong> <code>UnitCost</code> <code>DimProducts</code>’ta, <code>Quantity</code> ise <code>FactSales</code>’te! İkisini satır bazında çarpıp toplamamız gerekiyor (<code>SUMX + RELATED</code> → Toplam Maliyet: <code>64.314.007,11 TL</code>, Brüt Kâr: <code>34.756.377,48 TL</code>, Marj: <code>%35,08</code>).</li>
+            <li><strong>Net Gerçekleşen Satış vs. İade / İptal:</strong> <code>CALCULATE</code> ile <code>Tamamlandı (76.692.814,56 TL)</code>, <code>İade (8.593.532,62 TL)</code> ve <code>İptal (4.970.408,23 TL)</code> tutarlarının ayrıştırılması.</li>
+            <li><strong>Yüksek İndirimli Satış Payı:</strong> <code>%15</code> ve üzeri indirim verilen işlemlerin toplam cirosu (<code>25.483.467,01 TL</code> = cironun <code>%25,72</code>’si).</li>
+            <li><strong>Kategori İçi ve Genel Ürün Payı:</strong> En çok satan ürün <code>P013 - Kalem Seti</code> (<code>7.928.096,85 TL</code>) tüm şirket satışının <strong><code>%8,00</code></strong>’ini (<code>ALL</code>/<code>REMOVEFILTERS</code>), kendi <code>Ofis</code> kategorisinin ise <strong><code>%33,51</code></strong>’ini (<code>ALLEXCEPT</code>) oluşturuyor!</li>
+            <li><strong>Dinamik Grafik Başlığı:</strong> Slicer’dan tek kategori seçildiğinde <code>"Elektronik Kategorisi Satış Performansı"</code>, seçim yoksa <code>"Tüm Kategoriler Satış Performansı"</code> yazması (<code>SELECTEDVALUE</code>).</li>
+          </ol>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>Maliyet ve Kâr Ölçülerini Ekleyin (<code>SUMX</code> + <code>RELATED</code>):</strong> <code>_Measures</code> tablosunda <code>Toplam Maliyet</code>, <code>Brüt Kâr</code> ve <code>Kâr Marjı %</code> ölçülerini (Bölüm 7’deki kodla) oluşturun.</li>
+            <li><strong><code>CALCULATE</code> Durum Ayrıştırmalarını Ekleyin:</strong> <code>Gerçekleşen Satış (Tamamlandı)</code>, <code>İade Tutarı</code>, <code>İptal Tutarı</code> ve <code>Yüksek İndirimli Satış</code> ölçülerini yazın.</li>
+            <li><strong>Pay / Yüzde Ölçülerini Kurun (<code>REMOVEFILTERS</code>, <code>ALL</code>, <code>ALLEXCEPT</code>):</strong> <code>Genel Satış Payı %</code> ve <code>Kategori İçi Pay %</code> ölçülerini oluşturup bir Matrix görselinde <code>DimProducts[Category] &gt; ProductName</code> hiyerarşisiyle test edin.</li>
+            <li><strong><code>AVERAGEX</code>, <code>RELATEDTABLE</code> ve <code>SELECTEDVALUE</code> Uygulayın:</strong> <code>Sipariş Bazlı Ortalama (AVERAGEX)</code>, <code>Yüksek Hacimli Ürün Sayısı (RELATEDTABLE)</code> ve <code>Dinamik Başlık (SELECTEDVALUE)</code> ölçülerini ekleyin.</li>
+            <li><strong>DAX Query View ile Çapraz Doğrulayın:</strong> Tüm ölçülerin beklenen altın referans değerlerle birebir eşleştiğini onaylayın.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Doğrulanmış Kârlılık ve Pay Tablosu</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Kategori</th><th>Toplam Satış</th><th>Brüt Kâr (<code>SUMX+RELATED</code>)</th><th>Kâr Marjı %</th><th>Genel Pay % (<code>REMOVEFILTERS</code>)</th><th>Tamamlanan Satış (<code>CALCULATE</code>)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Spor</td><td>23.883.247,39</td><td>7.419.502,57</td><td>%31,07</td><td>%24,11</td><td>18.501.249,73</td></tr>
+                <tr><td>Ofis</td><td>23.662.110,06</td><td>7.739.951,38</td><td>%32,71</td><td>%23,88</td><td>18.302.836,28</td></tr>
+                <tr><td>Elektronik</td><td>22.989.562,26</td><td>9.348.625,47</td><td class="cell-fixed"><strong>%40,66</strong></td><td>%23,21</td><td>17.568.780,30</td></tr>
+                <tr><td>Ev ve Yaşam</td><td>17.603.205,14</td><td>6.003.230,24</td><td>%34,10</td><td>%17,77</td><td>13.641.393,57</td></tr>
+                <tr><td>Kitap</td><td>10.932.259,74</td><td>4.245.067,82</td><td>%38,83</td><td>%11,03</td><td>8.678.554,68</td></tr>
+                <tr><td><strong>Toplam</strong></td><td><strong>99.070.384,59</strong></td><td><strong>34.756.377,48</strong></td><td><strong>%35,08</strong></td><td><strong>%100,00</strong></td><td><strong>76.692.814,56</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI (10 İLERİ DAX FONKSİYONU) -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: 10 İleri DAX Fonksiyonu Tam Referansı</h2></div>
+
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX – Modül 11 İleri Seviye Ölçüler (Tüm Zorunlu Fonksiyonlar)</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>-- 1 & 2. SUMX + RELATED: İteratörle satır bazlı maliyet ve kâr hesabı
+Toplam Maliyet =
+SUMX(
+    FactSales,
+    FactSales[Quantity] * RELATED( DimProducts[UnitCost] )
+)
+-- Beklenen Sonuç: 64.314.007,11 TL
+
+Brüt Kâr =
+[Toplam Satış] - [Toplam Maliyet]
+-- Beklenen Sonuç: 34.756.377,48 TL
+
+Kâr Marjı % =
+DIVIDE( [Brüt Kâr], [Toplam Satış], 0 )
+-- Beklenen Sonuç: %35,08 (Elektronik: %40,66)
+
+-- 3. AVERAGEX (Context Transition ile Sipariş Bazlı Ortalama)
+Sipariş Bazlı Ortalama (AVERAGEX) =
+AVERAGEX(
+    VALUES( FactSales[OrderID] ),
+    [Toplam Satış]
+)
+-- Beklenen Sonuç: 30.978,86 TL (AVERAGE(LineTotal) = 10.369,52 TL ile kıyaslayın!)
+
+-- 4. RELATEDTABLE: One (DimProducts) -> Many (FactSales) yönünde satır erişimi
+Yüksek İşlem Hacimli Ürün Sayısı =
+COUNTROWS(
+    FILTER(
+        DimProducts,
+        COUNTROWS( RELATEDTABLE( FactSales ) ) >= 380
+    )
+)
+-- Beklenen Sonuç: 6 ürün (P013=413, P019=399, P023=396 satır...)
+
+-- 5. CALCULATE: Sipariş durumuna göre filtre bağlamı değiştirme
+Gerçekleşen Satış (Tamamlandı) =
+CALCULATE(
+    [Toplam Satış],
+    FactSales[OrderStatus] = "Tamamlandı"
+)
+-- Beklenen Sonuç: 76.692.814,56 TL (2.487 sipariş, 499 müşteri)
+
+-- 6. FILTER: Karmaşık veya ölçüye dayalı satır süzme
+Yüksek İndirimli Satış (%15+) =
+CALCULATE(
+    [Toplam Satış],
+    FILTER(
+        VALUES( FactSales[DiscountRate] ),
+        FactSales[DiscountRate] >= 0.15
+    )
+)
+-- Beklenen Sonuç: 25.483.467,01 TL (2.695 satır, genel cironun %25,72'si)
+
+-- 7 & 8. REMOVEFILTERS ve ALL: Payda için filtre kaldırma
+Genel Satış Payı % =
+VAR TumUrunSatisi =
+    CALCULATE(
+        [Toplam Satış],
+        REMOVEFILTERS( DimProducts )
+    )
+RETURN
+    DIVIDE( [Toplam Satış], TumUrunSatisi, 0 )
+-- Beklenen Sonuç: Spor=%24,11 | P013=%8,00 (ALL(DimProducts) aynı sonucu verir!)
+
+-- 9. ALLEXCEPT: Belirtilen sütun hariç tablodaki tüm filtreleri kaldırır
+-- NOT: ALLEXCEPT(DimProducts, DimProducts[Category]) hem Category hem ProductName görseldeyken çalışır.
+-- Görselde YALNIZCA ProductName varsa (Category yoksa) her zaman doğru kategori toplamını korumak için
+-- modern kalıp: CALCULATE([Toplam Satış], REMOVEFILTERS(DimProducts), VALUES(DimProducts[Category]))
+Kategori İçi Ürün Payı % =
+VAR KategoriToplami =
+    CALCULATE(
+        [Toplam Satış],
+        ALLEXCEPT( DimProducts, DimProducts[Category] )
+    )
+RETURN
+    DIVIDE( [Toplam Satış], KategoriToplami, 0 )
+-- Beklenen Sonuç (Category + ProductName matrisinde): P013 - Kalem Seti = 7.928.096,85 / 23.662.110,06 = %33,51!
+
+-- 10. SELECTEDVALUE: Tek seçim varsa değeri, yoksa varsayılan metni döndürür
+Seçili Kategori Başlığı =
+VAR SeciliKat = SELECTEDVALUE( DimProducts[Category], "Tüm Kategoriler" )
+RETURN
+    SeciliKat & " – Satış ve Kârlılık Analizi"</code></pre>
+          </div>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Fonksiyon &amp; Sözdizimi</th><th>Parametreler</th><th>Ne İşe Yarar?</th><th>Benzer Fonksiyonlardan Farkı</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>CALCULATE(&lt;expr&gt;, &lt;f1&gt;...)</code></td>
+                  <td>İfade + 0 veya daha fazla filtre/değiştirici</td>
+                  <td>Filter Context’i değiştirir ve Row Context varsa Context Transition yapar.</td>
+                  <td><code>CALCULATETABLE</code> aynı işi skaler değer yerine <strong>tablo</strong> döndürerek yapar.</td>
+                </tr>
+                <tr>
+                  <td><code>FILTER(&lt;table&gt;, &lt;cond&gt;)</code></td>
+                  <td>Tablo + satır başına mantıksal koşul</td>
+                  <td>Tabloyu satır satır (Row Context) tarayıp koşulu sağlayan alt tabloyu döndürür.</td>
+                  <td><strong>Kritik Fark:</strong> Basit <code>Sütun = Değer</code> filtresinde asla <code>FILTER(FactSales, ...)</code> yazmayın! Doğrudan <code>FactSales[OrderStatus] = "Tamamlandı"</code> yazın; <code>FILTER</code> yalnızca ölçü koşulu (<code>[Toplam Satış] &gt; 5000000</code>) veya 2 sütunu karşılaştırırken (<code>UnitPrice &gt; UnitCost * 2</code>) kullanılmalıdır.</td>
+                </tr>
+                <tr>
+                  <td><code>ALL(&lt;table|col&gt;)</code></td>
+                  <td>Tablo veya sütun(lar)</td>
+                  <td>(1) Tablo fonksiyonu olarak filtresiz tüm satırları döndürür, (2) <code>CALCULATE</code> içinde filtre kaldırıcı olarak çalışır.</td>
+                  <td><strong><code>REMOVEFILTERS</code> farkı:</strong> <code>REMOVEFILTERS</code> <strong>yalnızca</strong> <code>CALCULATE</code> içinde filtre kaldırmak için tasarlanmıştır (tablo döndürmez); niyeti çok daha açık gösterdiği için modern Microsoft rehberinde filtre kaldırmada <code>REMOVEFILTERS</code> önerilir.</td>
+                </tr>
+                <tr>
+                  <td><code>ALLEXCEPT(&lt;table&gt;, &lt;col1&gt;...)</code></td>
+                  <td>Tablo + korunacak sütun(lar)</td>
+                  <td>Belirtilen sütun(lar) hariç o tablodaki tüm diğer filtreleri kaldırır.</td>
+                  <td><strong><code>ALL</code> / <code>ALLSELECTED</code> farkı:</strong> <code>ALL</code> hepsini kaldırır; <code>ALLEXCEPT</code> örneğin <code>Category</code> filtresini koruyup <code>ProductName</code> filtresini kaldırır; <code>ALLSELECTED</code> ise kullanıcının dış Slicer seçimlerini korur.</td>
+                </tr>
+                <tr>
+                  <td><code>SUMX(&lt;table&gt;, &lt;expr&gt;)</code></td>
+                  <td>Tablo + her satırda hesaplanacak ifade</td>
+                  <td>Row Context açar, her satırda ifadeyi hesaplar, sonuçları toplar.</td>
+                  <td><strong><code>SUM</code> farkı:</strong> <code>SUM</code> tek sütun toplar; <code>SUMX</code> iki sütunu çarpabilir (<code>Quantity * RELATED(UnitCost)</code>) ve <code>VAR</code> ile ara hesap yapabilir.</td>
+                </tr>
+                <tr>
+                  <td><code>AVERAGEX(&lt;table&gt;, &lt;expr&gt;)</code></td>
+                  <td>Tablo + ifade</td>
+                  <td>Tablodaki her satır/varlık için ifadeyi hesaplayıp ortalamasını alır.</td>
+                  <td><strong><code>AVERAGE</code> farkı:</strong> <code>AVERAGE(FactSales[LineTotal])</code> satır ortalaması (<code>10.369,52</code>) verir; <code>AVERAGEX(VALUES(OrderID), [Toplam Satış])</code> sipariş ortalaması (<code>30.978,86</code>) verir!</td>
+                </tr>
+                <tr>
+                  <td><code>RELATED(&lt;col&gt;)</code></td>
+                  <td>İlişkili <code>1</code> tarafındaki sütun</td>
+                  <td>Many (<code>*</code>) tarafındaki Row Context’ten One (<code>1</code>) tarafındaki tek eşleşen değeri getirir.</td>
+                  <td><strong><code>RELATEDTABLE</code> farkı:</strong> <code>RELATED</code> <code>* → 1</code> yönünde <em>tek değer</em>, <code>RELATEDTABLE</code> ise <code>1 → *</code> yönünde <em>ilişkili satırlar tablosu</em> döndürür.</td>
+                </tr>
+                <tr>
+                  <td><code>SELECTEDVALUE(&lt;col&gt;, [&lt;alt&gt;])</code></td>
+                  <td>Sütun + [tek değer yoksa alternatif]</td>
+                  <td>Sütunda tek benzersiz değer seçiliyse onu, birden fazla/sıfır değer varsa alternatifi döndürür.</td>
+                  <td><strong><code>VALUES</code> farkı:</strong> <code>VALUES(col)</code> birden fazla değer varken skaler yerde <strong>hata verir</strong>; <code>SELECTEDVALUE</code> eski <code>IF(HASONEVALUE(col), VALUES(col), alt)</code> kalıbının modern, kısa ve hatasız halidir.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması: Kötü vs. İyi <code>FILTER</code> Kullanımı</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Kötü Pratik (Tüm Olgu Tablosunu Tarar!)</h4>
+              <code>CALCULATE([Toplam Satış], FILTER(FactSales, FactSales[OrderStatus] = "Tamamlandı"))</code>
+              <p>9.554 (veya gerçek projede 50 milyon!) satırın tamamını tek tek bellekten geçirip süzerek performansı çökertir.</p>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Profesyonel Pratik (Sütun Filtresi)</h4>
+              <code>CALCULATE([Toplam Satış], FactSales[OrderStatus] = "Tamamlandı")</code>
+              <p>Arka planda yalnızca 5 benzersiz değerli <code>OrderStatus</code> sütunu üzerinde (<code>ALL(FactSales[OrderStatus])</code>) filtre uygular — 100 kat hızlı!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong><code>CALCULATE</code> İçinde <code>FILTER(FactSales, ...)</code> Kullanmak:</strong> Yukarıda gösterildiği gibi tüm olgu tablosunu satır satır taramak en yaygın performans hatasıdır; <code>FILTER</code> içine tüm tablo yerine her zaman <code>VALUES(Sütun)</code> veya <code>ALL(Sütun)</code> verin (veya doğrudan sütun koşulu yazın).</li>
+            <li><strong><code>CALCULATE</code>’in Aynı Sütundaki Dış Filtreyi Sildiğini Unutmak:</strong> Slicer’dan <code>Spor</code> seçiliyken <code>CALCULATE([Toplam Satış], DimProducts[Category] = "Elektronik")</code> yine <code>22.989.562,26</code> döndürür; kesişim gerekiyorsa <code>KEEPFILTERS()</code> kullanın.</li>
+            <li><strong><code>VAR</code> Değişkeninin Scope’unu (Değerlendirme Anını) Yanlış Anlamak:</strong> Bir <code>VAR</code>, <code>CALCULATE</code>’in <em>dışında</em> tanımlanırsa mevcut Filter Context’te <strong>sabitlenir</strong>; <code>CALCULATE</code> içindeki yeni filtreler o <code>VAR</code>’ı değiştirmez! Bu yüzden <code>VAR TumSatis = CALCULATE(...)</code> şeklinde <code>CALCULATE</code>’i değişkenin <em>içinde</em> çağırın.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong><code>%100,00</code> Tekrarlayan Pay Hatası:</strong> <code>Genel Satış Payı %</code> her satırda <code>%100,00</code> çıkıyorsa ya <code>REMOVEFILTERS</code> yanlış tabloya/sütuna uygulanmıştır ya da <code>VAR</code> dışarıda sabitlenmiştir → Payda <code>CALCULATE</code>’ini <code>DAX query view</code>’da ayrı bir sütun olarak yazdırıp (<code>SUMMARIZECOLUMNS</code>) her satırda <code>99.070.384,59</code> geldiğini doğrulayın!</li>
+            <li><strong><code>ALLEXCEPT</code> Sürprizleri:</strong> Bir raporda kullanıcı <code>DimProducts[Category]</code> yerine başka bir tablodan filtre veriyorsa <code>ALLEXCEPT</code> sadece kendi tablosunu etkiler; emin olmak için <code>SUMMARIZECOLUMNS(DimProducts[Category], DimProducts[ProductName], "Pay", [Kategori İçi Ürün Payı %])</code> ile test edin.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 11.1 – İade Oranı %, Tamamlanan Brüt Kâr ve KOBİ Segmenti Payı</span>
+            <p>Aşağıdaki 3 ölçüyü yazıp genel sonuçlarını doğrulayın:</p>
+            <ol>
+              <li><code>İade Oranı %</code>: <code>OrderStatus = "İade"</code> olan satış tutarının <code>[Toplam Satış]</code> içindeki oranı.</li>
+              <li><code>Tamamlanan Sipariş Brüt Kârı</code>: Yalnızca <code>OrderStatus = "Tamamlandı"</code> siparişlerinin brüt kârı.</li>
+              <li><code>KOBİ Segmenti Satış Payı %</code>: <code>DimCustomers[Segment] = "KOBİ"</code> satışlarının tüm segmentler toplamına oranı (herhangi bir segment filtresi varken bile doğru payı verecek şekilde!).</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (DAX Kodları ve Doğrulanmış Sonuçlar)</summary>
+            <div class="accordion-body">
+              <div class="code-block" data-lang="DAX">
+                <div class="code-header"><span>DAX – Görev 11.1 Çözümü</span><button class="copy-btn" type="button">Kopyala</button></div>
+                <pre><code>İade Tutarı =
+CALCULATE( [Toplam Satış], FactSales[OrderStatus] = "İade" )
+-- Beklenen Sonuç: 8.593.532,62 TL
+
+İade Oranı % =
+VAR TumDurumSatis =
+    CALCULATE( [Toplam Satış], REMOVEFILTERS( FactSales[OrderStatus] ) )
+RETURN
+    DIVIDE( [İade Tutarı], TumDurumSatis, 0 )
+-- Beklenen Sonuç: %8,67 (8.593.532,62 / 99.070.384,59 — OrderStatus Slicer seçili olsa bile tutarlı!)
+
+Tamamlanan Sipariş Brüt Kârı =
+CALCULATE( [Brüt Kâr], FactSales[OrderStatus] = "Tamamlandı" )
+-- Beklenen Sonuç: 26.903.411,20 TL (Kâr Marjı %35,08)
+
+KOBİ Segmenti Satış Payı % =
+VAR KobiSatis =
+    CALCULATE( [Toplam Satış], DimCustomers[Segment] = "KOBİ" )
+VAR TumSegmentSatis =
+    CALCULATE( [Toplam Satış], REMOVEFILTERS( DimCustomers[Segment] ) )
+RETURN
+    DIVIDE( KobiSatis, TumSegmentSatis, 0 )
+-- Beklenen Sonuç: 33.794.837,73 / 99.070.384,59 = %34,11</code></pre>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="CALCULATE (ve her Measure çağrısının etrafındaki gizli CALCULATE), Row Context içindeki mevcut satır değerlerini Filter Context filtresine dönüştürür; buna Context Transition denir.">
+            <div class="quiz-q">1. <code>AVERAGEX(VALUES(FactSales[OrderID]), [Toplam Satış])</code> formülünde her sipariş için doğru tutarın hesaplanmasını sağlayan mekanizma nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Query Folding</button>
+              <button class="quiz-opt" type="button">B) Auto Date/Time</button>
+              <button class="quiz-opt" type="button">C) <code>[Toplam Satış]</code> ölçüsünün tetiklediği Context Transition (Row Context → Filter Context dönüşümü)</button>
+              <button class="quiz-opt" type="button">D) Bi-directional Cross-filter</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="KEEPFILTERS kullanılmadıkça CALCULATE içindeki sütun filtresi aynı sütun üzerindeki dış filtreyi (Spor) siler ve yerine kendi filtresini (Elektronik) yazar.">
+            <div class="quiz-q">2. Bir matrisin <code>Category = "Spor"</code> satırında <code>CALCULATE([Toplam Satış], DimProducts[Category] = "Elektronik")</code> ölçüsü hangi sonucu döndürür?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) BLANK (boş)</button>
+              <button class="quiz-opt" type="button">B) Elektronik kategorisinin toplam satışını (<code>22.989.562,26 TL</code>) — dış filtre üzerine yazılır</button>
+              <button class="quiz-opt" type="button">C) Spor + Elektronik toplamını</button>
+              <button class="quiz-opt" type="button">D) Hata (Error)</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="FactSales (Many) tarafındaki Row Context'ten DimProducts (One) tarafındaki UnitCost sütununa erişmek için RELATED() fonksiyonu kullanılır.">
+            <div class="quiz-q">3. <code>SUMX(FactSales, FactSales[Quantity] * ... )</code> ifadesinde <code>DimProducts[UnitCost]</code> sütununu çağırmak için hangi fonksiyon zorunludur?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) <code>RELATED(DimProducts[UnitCost])</code></button>
+              <button class="quiz-opt" type="button">B) <code>RELATEDTABLE(DimProducts[UnitCost])</code></button>
+              <button class="quiz-opt" type="button">C) <code>SELECTEDVALUE(DimProducts[UnitCost])</code></button>
+              <button class="quiz-opt" type="button">D) <code>ALLEXCEPT(DimProducts[UnitCost])</code></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="3" data-explanation="REMOVEFILTERS yalnızca CALCULATE içinde filtre kaldırma niyetini açıkça ifade etmek için kullanılır; tablo döndürmez ve modern Microsoft DAX rehberinde filtre kaldırmada önerilir.">
+            <div class="quiz-q">4. <code>CALCULATE</code> içinde bir sütunun filtresini kaldırmak için <code>ALL</code> yerine <code>REMOVEFILTERS</code> kullanmanın avantajı nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Sadece sayısal sütunlarda çalışır</button>
+              <button class="quiz-opt" type="button">B) Farklı bir sayısal sonuç üretir</button>
+              <button class="quiz-opt" type="button">C) Modeldeki ilişkiyi siler</button>
+              <button class="quiz-opt" type="button">D) Yalnızca filtre kaldırma görevine özel olduğu için kodun niyetini çok daha açık ve okunabilir kılar</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>DAX’ın en zorlu ve en güçlü katmanı olan Evaluation Context ve <code>CALCULATE</code> mekanizmasını tamamen kavradınız! <strong>Modül 12</strong>’de bu gücü zaman boyutuna taşıyacak; <strong>Tarih Tablosu (<code>Mark as date table</code>, <code>Sort by Column</code>)</strong>, <strong><code>TOTALYTD</code></strong>, <strong><code>SAMEPERIODLASTYEAR</code></strong> ve projemizin <code>16 Aralık 2025</code> kısmi dönem tuzağının gerçek çözümünü uygulayacağız.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/dax/calculate-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – CALCULATE function (DAX)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/sumx-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – SUMX function (DAX)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/removefilters-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – REMOVEFILTERS function (DAX)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/allexcept-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – ALLEXCEPT function (DAX)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/selectedvalue-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – SELECTEDVALUE function (DAX)</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-10-dax-temelleri-ve-measure.html">← Modül 10: DAX Temelleri ve Measure</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-12-tarih-tablosu-ve-time-intelligence.html">Modül 11’i Tamamla ve Modül 12’ye Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

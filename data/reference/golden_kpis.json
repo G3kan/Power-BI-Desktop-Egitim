@@ -1,0 +1,617 @@
+{
+  "generated_from": "data/clean/*.csv",
+  "table_row_counts": {
+    "regions": 8,
+    "products": 26,
+    "customers": 500,
+    "orders": 3198,
+    "order_details": 9554,
+    "calendar": 731
+  },
+  "all_clean_orders": {
+    "row_count": 9554,
+    "total_sales": 99070384.59,
+    "gross_sales": 106690936.02,
+    "total_cost": 64314007.11,
+    "gross_profit": 34756377.48,
+    "profit_margin_pct": 35.08,
+    "total_orders": 3198,
+    "total_customers": 500,
+    "total_quantity": 23879,
+    "avg_order_value": 30978.86,
+    "yoy_sales_growth_pct_2025_vs_2024": 3.05,
+    "by_year": {
+      "2024": {
+        "sales": 48790872.67,
+        "profit": 16984788.58,
+        "orders": 1596,
+        "qty": 11807
+      },
+      "2025": {
+        "sales": 50279511.92,
+        "profit": 17771588.9,
+        "orders": 1602,
+        "qty": 12072
+      }
+    },
+    "by_category": {
+      "Spor": {
+        "sales": 23883247.39,
+        "profit": 7419502.57,
+        "margin_pct": 31.07,
+        "qty": 4471
+      },
+      "Ofis": {
+        "sales": 23662110.06,
+        "profit": 7739951.38,
+        "margin_pct": 32.71,
+        "qty": 4831
+      },
+      "Elektronik": {
+        "sales": 22989562.26,
+        "profit": 9348625.47,
+        "margin_pct": 40.66,
+        "qty": 5342
+      },
+      "Ev ve Yaşam": {
+        "sales": 17603205.14,
+        "profit": 6003230.24,
+        "margin_pct": 34.1,
+        "qty": 4477
+      },
+      "Kitap": {
+        "sales": 10932259.74,
+        "profit": 4245067.82,
+        "margin_pct": 38.83,
+        "qty": 4758
+      }
+    },
+    "by_region": {
+      "Kıbrıs": {
+        "sales": 14965181.59,
+        "profit": 5196543.87,
+        "orders": 493
+      },
+      "Karadeniz": {
+        "sales": 14331593.47,
+        "profit": 5054614.93,
+        "orders": 460
+      },
+      "Güneydoğu Anadolu": {
+        "sales": 13549485.37,
+        "profit": 4824503.7,
+        "orders": 428
+      },
+      "İç Anadolu": {
+        "sales": 13168598.28,
+        "profit": 4616845.16,
+        "orders": 430
+      },
+      "Ege": {
+        "sales": 11737286.51,
+        "profit": 4112863.85,
+        "orders": 368
+      },
+      "Akdeniz": {
+        "sales": 10936037.16,
+        "profit": 3784461.81,
+        "orders": 374
+      },
+      "Doğu Anadolu": {
+        "sales": 10837788.69,
+        "profit": 3808152.73,
+        "orders": 350
+      },
+      "Marmara": {
+        "sales": 9544413.52,
+        "profit": 3358391.43,
+        "orders": 295
+      }
+    },
+    "by_segment": {
+      "KOBİ": {
+        "sales": 33794837.73,
+        "profit": 11858012.15,
+        "orders": 1081,
+        "customers": 168
+      },
+      "Bireysel": {
+        "sales": 33217741.27,
+        "profit": 11648189.03,
+        "orders": 1081,
+        "customers": 166
+      },
+      "Kurumsal": {
+        "sales": 32057805.59,
+        "profit": 11250176.3,
+        "orders": 1036,
+        "customers": 166
+      }
+    },
+    "by_channel": {
+      "Web": {
+        "sales": 33752075.86,
+        "orders": 1071
+      },
+      "Mobil": {
+        "sales": 32867144.74,
+        "orders": 1079
+      },
+      "Mağaza": {
+        "sales": 32451163.99,
+        "orders": 1048
+      }
+    },
+    "by_status": {
+      "Tamamlandı": {
+        "sales": 76692814.56,
+        "orders": 2487
+      },
+      "Beklemede": {
+        "sales": 8752450.38,
+        "orders": 277
+      },
+      "İade": {
+        "sales": 8593532.62,
+        "orders": 275
+      },
+      "İptal": {
+        "sales": 4970408.23,
+        "orders": 158
+      },
+      "Bilinmiyor": {
+        "sales": 61178.8,
+        "orders": 1
+      }
+    },
+    "top_5_products": [
+      {
+        "product": "P013 - Kalem Seti",
+        "sales": 7928096.85,
+        "profit": 2943720.31,
+        "qty": 1054
+      },
+      {
+        "product": "P015 - Masa",
+        "sales": 6584869.8,
+        "profit": 1885868.2,
+        "qty": 985
+      },
+      {
+        "product": "P004 - Mouse",
+        "sales": 6547090.79,
+        "profit": 3000694.04,
+        "qty": 923
+      },
+      {
+        "product": "P019 - Koşu Ayakkabısı",
+        "sales": 6535939.65,
+        "profit": 1862936.91,
+        "qty": 994
+      },
+      {
+        "product": "P020 - Matara",
+        "sales": 6279247.77,
+        "profit": 1875730.61,
+        "qty": 919
+      }
+    ],
+    "by_month": {
+      "2024-01": {
+        "sales": 4948221.62,
+        "profit": 1733295.85,
+        "orders": 163
+      },
+      "2024-02": {
+        "sales": 3129021.45,
+        "profit": 1094692.6,
+        "orders": 97
+      },
+      "2024-03": {
+        "sales": 4266801.85,
+        "profit": 1489896.26,
+        "orders": 131
+      },
+      "2024-04": {
+        "sales": 4235658.37,
+        "profit": 1509780.29,
+        "orders": 135
+      },
+      "2024-05": {
+        "sales": 3832466.15,
+        "profit": 1371335.8,
+        "orders": 135
+      },
+      "2024-06": {
+        "sales": 4116196.37,
+        "profit": 1426371.77,
+        "orders": 154
+      },
+      "2024-07": {
+        "sales": 4504916.67,
+        "profit": 1545707.39,
+        "orders": 145
+      },
+      "2024-08": {
+        "sales": 4135874.64,
+        "profit": 1458390.97,
+        "orders": 141
+      },
+      "2024-09": {
+        "sales": 4019133.41,
+        "profit": 1385413.2,
+        "orders": 131
+      },
+      "2024-10": {
+        "sales": 3751877.36,
+        "profit": 1298954.9,
+        "orders": 123
+      },
+      "2024-11": {
+        "sales": 3489113.93,
+        "profit": 1181700.15,
+        "orders": 104
+      },
+      "2024-12": {
+        "sales": 4361590.85,
+        "profit": 1489249.4,
+        "orders": 137
+      },
+      "2025-01": {
+        "sales": 4786036.62,
+        "profit": 1675823.54,
+        "orders": 160
+      },
+      "2025-02": {
+        "sales": 5532882.11,
+        "profit": 1918421.84,
+        "orders": 160
+      },
+      "2025-03": {
+        "sales": 4377192.57,
+        "profit": 1578177.18,
+        "orders": 133
+      },
+      "2025-04": {
+        "sales": 3887544.47,
+        "profit": 1385944.35,
+        "orders": 136
+      },
+      "2025-05": {
+        "sales": 3956873.89,
+        "profit": 1366188.28,
+        "orders": 132
+      },
+      "2025-06": {
+        "sales": 4300353.87,
+        "profit": 1505386.76,
+        "orders": 134
+      },
+      "2025-07": {
+        "sales": 4869048.4,
+        "profit": 1750262.91,
+        "orders": 154
+      },
+      "2025-08": {
+        "sales": 4217747.11,
+        "profit": 1479841.91,
+        "orders": 138
+      },
+      "2025-09": {
+        "sales": 4735954.72,
+        "profit": 1693401.24,
+        "orders": 144
+      },
+      "2025-10": {
+        "sales": 3140830.14,
+        "profit": 1121621.27,
+        "orders": 101
+      },
+      "2025-11": {
+        "sales": 3725873.84,
+        "profit": 1358384.46,
+        "orders": 118
+      },
+      "2025-12": {
+        "sales": 2749174.18,
+        "profit": 938135.16,
+        "orders": 92
+      }
+    }
+  },
+  "completed_orders_only": {
+    "row_count": 7408,
+    "total_sales": 76692814.56,
+    "gross_sales": 82533758.71,
+    "total_cost": 49789403.36,
+    "gross_profit": 26903411.2,
+    "profit_margin_pct": 35.08,
+    "total_orders": 2487,
+    "total_customers": 499,
+    "total_quantity": 18537,
+    "avg_order_value": 30837.48,
+    "yoy_sales_growth_pct_2025_vs_2024": 3.52,
+    "by_year": {
+      "2024": {
+        "sales": 37683072.51,
+        "profit": 13131480.01,
+        "orders": 1249,
+        "qty": 9136
+      },
+      "2025": {
+        "sales": 39009742.05,
+        "profit": 13771931.19,
+        "orders": 1238,
+        "qty": 9401
+      }
+    },
+    "by_category": {
+      "Spor": {
+        "sales": 18501249.73,
+        "profit": 5759255.06,
+        "margin_pct": 31.13,
+        "qty": 3449
+      },
+      "Ofis": {
+        "sales": 18302836.28,
+        "profit": 5979790.08,
+        "margin_pct": 32.67,
+        "qty": 3729
+      },
+      "Elektronik": {
+        "sales": 17568780.3,
+        "profit": 7132472.76,
+        "margin_pct": 40.6,
+        "qty": 4141
+      },
+      "Ev ve Yaşam": {
+        "sales": 13641393.57,
+        "profit": 4670537.87,
+        "margin_pct": 34.24,
+        "qty": 3496
+      },
+      "Kitap": {
+        "sales": 8678554.68,
+        "profit": 3361355.43,
+        "margin_pct": 38.73,
+        "qty": 3722
+      }
+    },
+    "by_region": {
+      "Kıbrıs": {
+        "sales": 11734806.91,
+        "profit": 4061081.11,
+        "orders": 385
+      },
+      "Karadeniz": {
+        "sales": 11548526.12,
+        "profit": 4105987.43,
+        "orders": 367
+      },
+      "İç Anadolu": {
+        "sales": 10384443.76,
+        "profit": 3658115.43,
+        "orders": 340
+      },
+      "Güneydoğu Anadolu": {
+        "sales": 10239782.05,
+        "profit": 3634197.92,
+        "orders": 330
+      },
+      "Ege": {
+        "sales": 8737799.98,
+        "profit": 3097888.35,
+        "orders": 281
+      },
+      "Akdeniz": {
+        "sales": 8697089.99,
+        "profit": 2977398.23,
+        "orders": 292
+      },
+      "Doğu Anadolu": {
+        "sales": 8360827.05,
+        "profit": 2927927.48,
+        "orders": 277
+      },
+      "Marmara": {
+        "sales": 6989538.7,
+        "profit": 2440815.25,
+        "orders": 215
+      }
+    },
+    "by_segment": {
+      "KOBİ": {
+        "sales": 26485501.59,
+        "profit": 9258292.33,
+        "orders": 848,
+        "customers": 168
+      },
+      "Bireysel": {
+        "sales": 26056820.96,
+        "profit": 9134007.8,
+        "orders": 840,
+        "customers": 166
+      },
+      "Kurumsal": {
+        "sales": 24150492.01,
+        "profit": 8511111.07,
+        "orders": 799,
+        "customers": 165
+      }
+    },
+    "by_channel": {
+      "Web": {
+        "sales": 25983988.8,
+        "orders": 830
+      },
+      "Mobil": {
+        "sales": 25944781.34,
+        "orders": 846
+      },
+      "Mağaza": {
+        "sales": 24764044.42,
+        "orders": 811
+      }
+    },
+    "by_status": {
+      "Tamamlandı": {
+        "sales": 76692814.56,
+        "orders": 2487
+      }
+    },
+    "top_5_products": [
+      {
+        "product": "P013 - Kalem Seti",
+        "sales": 6130437.47,
+        "profit": 2271565.31,
+        "qty": 816
+      },
+      {
+        "product": "P015 - Masa",
+        "sales": 5181016.4,
+        "profit": 1493373.52,
+        "qty": 773
+      },
+      {
+        "product": "P020 - Matara",
+        "sales": 5071812.97,
+        "profit": 1521207.73,
+        "qty": 741
+      },
+      {
+        "product": "P019 - Koşu Ayakkabısı",
+        "sales": 5027863.23,
+        "profit": 1450242.42,
+        "qty": 761
+      },
+      {
+        "product": "P004 - Mouse",
+        "sales": 4768249.99,
+        "profit": 2190100.24,
+        "qty": 671
+      }
+    ],
+    "by_month": {
+      "2024-01": {
+        "sales": 3805997.4,
+        "profit": 1336278.71,
+        "orders": 126
+      },
+      "2024-02": {
+        "sales": 2312842.95,
+        "profit": 826199.33,
+        "orders": 73
+      },
+      "2024-03": {
+        "sales": 3262656.06,
+        "profit": 1123925.04,
+        "orders": 102
+      },
+      "2024-04": {
+        "sales": 3309125.91,
+        "profit": 1172252.19,
+        "orders": 106
+      },
+      "2024-05": {
+        "sales": 3169020.19,
+        "profit": 1137840.6,
+        "orders": 112
+      },
+      "2024-06": {
+        "sales": 3125492.29,
+        "profit": 1086881.07,
+        "orders": 118
+      },
+      "2024-07": {
+        "sales": 3268577.87,
+        "profit": 1132369.84,
+        "orders": 110
+      },
+      "2024-08": {
+        "sales": 3216756.48,
+        "profit": 1139253.82,
+        "orders": 111
+      },
+      "2024-09": {
+        "sales": 2937727.37,
+        "profit": 1004345.02,
+        "orders": 100
+      },
+      "2024-10": {
+        "sales": 2982407.39,
+        "profit": 1039045.11,
+        "orders": 98
+      },
+      "2024-11": {
+        "sales": 2937635.57,
+        "profit": 1005225.82,
+        "orders": 88
+      },
+      "2024-12": {
+        "sales": 3354833.03,
+        "profit": 1127863.46,
+        "orders": 105
+      },
+      "2025-01": {
+        "sales": 3965389.75,
+        "profit": 1384115.97,
+        "orders": 128
+      },
+      "2025-02": {
+        "sales": 4288269.72,
+        "profit": 1491662.63,
+        "orders": 121
+      },
+      "2025-03": {
+        "sales": 3612857.7,
+        "profit": 1307193.12,
+        "orders": 109
+      },
+      "2025-04": {
+        "sales": 3069839.48,
+        "profit": 1072103.49,
+        "orders": 102
+      },
+      "2025-05": {
+        "sales": 3130183.46,
+        "profit": 1091765.38,
+        "orders": 103
+      },
+      "2025-06": {
+        "sales": 3417315.69,
+        "profit": 1200184.59,
+        "orders": 109
+      },
+      "2025-07": {
+        "sales": 3780583.91,
+        "profit": 1365582.87,
+        "orders": 117
+      },
+      "2025-08": {
+        "sales": 3039219.98,
+        "profit": 1073572.63,
+        "orders": 105
+      },
+      "2025-09": {
+        "sales": 3515099.81,
+        "profit": 1242859.46,
+        "orders": 110
+      },
+      "2025-10": {
+        "sales": 2579822.77,
+        "profit": 905844.01,
+        "orders": 82
+      },
+      "2025-11": {
+        "sales": 2480688.26,
+        "profit": 914764.37,
+        "orders": 81
+      },
+      "2025-12": {
+        "sales": 2130471.52,
+        "profit": 722282.67,
+        "orders": 71
+      }
+    }
+  }
+}

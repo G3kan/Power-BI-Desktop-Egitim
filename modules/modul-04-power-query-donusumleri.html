@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 4: Power Query Dönüşümleri | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="4">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 1 • Temeller &amp; Power Query</span>
+            <span class="badge badge-info">Modül 04 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 55 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 3</span>
+          </div>
+          <h1>Modül 4: Power Query Dönüşümleri</h1>
+          <p class="hero-lead">Split Column, Merge Columns, Group By, Unpivot / Pivot, Conditional Column ve Custom Column araçlarıyla ham tabloları analize hazır düzenli (tidy) yapıya dönüştürmeyi ve her işlemin M dili karşılığını öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Transform</strong> sekmesi (mevcut kolonu değiştirir) ile <strong>Add Column</strong> sekmesi (yeni kolon üretir) arasındaki tasarım farkını doğru uygulayabileceksiniz.</li>
+            <li><strong>Split Column</strong> ile bileşik metinleri (ör. <code>CustomerName</code> → Ad/Soyad veya <code>2024_Q1</code> → Yıl/Çeyrek) ayırıp <strong>Merge Columns</strong> ile anlamlı etiketler oluşturabileceksiniz.</li>
+            <li>Excel tarzı geniş (çapraz) tabloları <strong>Unpivot Other Columns</strong> ile Power BI’ın sevdiği uzun (normalized) formata çevirebilecek ve <strong>Pivot Column</strong> mantığını kavrayabileceksiniz.</li>
+            <li><strong>Group By</strong> ile kaynak düzeyinde özetleme yapabilecek, <strong>Conditional Column</strong> ve <strong>Custom Column</strong> (M dili) ile kural tabanlı kolonlar üretebileceksiniz.</li>
+            <li>Hangi hesaplamaların Power Query <em>Custom Column</em>, hangilerinin DAX <em>Measure</em> olması gerektiğini ayırt edebileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p>Veri temizliği (Modül 3) hatalı hücreleri düzeltir; <strong>Veri Dönüştürme (Transformation)</strong> ise tablonun <em>şeklini ve analitik zenginliğini</em> değiştirir. Power BI’da görsellerin ve DAX’ın kusursuz çalışması için tabloların <strong>uzun ve düzenli (tall &amp; tidy)</strong> olması gerekir: her değişken tek bir sütunda, her gözlem tek bir satırda bulunmalıdır.</p>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Unpivot vs. Pivot Nedir?</summary>
+            <div class="accordion-body">
+              <ul>
+                <li><strong>Unpivot (Sütunları Özet Olmaktan Çıkar):</strong> Sütun başlıklarına yayılmış dönem/kategori verilerini (<code>2024_Q1, 2024_Q2, ..., 2025_Q4</code>) iki standart sütuna (<code>Attribute = Dönem</code>, <code>Value = Hedef Tutar</code>) dönüştürür. Power BI projelerinin en sık kullanılan dönüşümüdür!</li>
+                <li><strong>Pivot (Sütunları Özetle):</strong> Tam tersidir; bir sütundaki kategorik değerleri ayrı sütun başlıklarına taşır (ör. <code>OrderStatus</code> değerlerini <code>Tamamlandı | İade | İptal</code> sütunlarına bölmek).</li>
+                <li><strong>Altın İpucu:</strong> Daima değişecek dönem sütunlarını seçip <em>Unpivot Columns</em> demek yerine, sabit anahtar sütunları (<code>RegionID, RegionName</code>) seçip <strong>Unpivot Other Columns</strong> deyin! Böylece gelecek yıl <code>2026_Q1</code> sütunu eklendiğinde sorgu kırılmadan onu da otomatik dönüştürür!</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Bu Dönüşümlere İhtiyaç Duyulur? (Power Query vs. DAX Kararı)</h2></div>
+          <p>Birçok yeni kullanıcı <em>“Fiyat segmentini veya brüt tutarı Power Query’de mi, DAX Calculated Column ile mi, yoksa DAX Measure ile mi yapmalıyım?”</em> diye tereddüt eder. Aşağıdaki karar tablosu bu ikilemi kesin biçimde çözer:</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Hesaplama / Dönüşüm Türü</th><th>Doğru Katman</th><th>Neden?</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Statik metin bölme/birleştirme (<code>Ad + Soyad</code>, <code>P001 - Kulaklık</code>), fiyat segmenti (<code>Ekonomik/Orta/Premium</code>), Unpivot</td>
+                  <td class="cell-fixed"><strong>Power Query (M)</strong></td>
+                  <td>Yenileme anında bir kez hesaplanır, VertiPaq tarafından daha iyi sıkıştırılır ve Slicer/eksen olarak kullanılabilir.</td>
+                </tr>
+                <tr>
+                  <td>Toplam Satış, Brüt Kâr, <strong>Kâr Marjı %</strong>, Ortalama Sipariş Değeri (AOV), YoY büyüme</td>
+                  <td class="cell-new"><strong>DAX Measure</strong></td>
+                  <td>Oranlar ve toplamlar kullanıcının seçtiği filtrelere göre dinamik değişir; satır bazlı oranların ortalaması matematiksel olarak <strong>yanlıştır</strong>!</td>
+                </tr>
+                <tr>
+                  <td>Başka tablodan <code>RELATED</code> ile satır bazlı ara hesap (Power Query’de Merge edilmediyse)</td>
+                  <td class="cell-warn">DAX Calculated Column (ikinci tercih)</td>
+                  <td>RAM tüketir ve sıkıştırmayı düşürür; mümkünse Power Query’de veya DAX Measure (<code>SUMX</code>) içinde çözülür.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Finans departmanı size bölge hedeflerini Excel alışkanlığıyla geniş tablo formatında (<code>data/raw/transform_practice/regional_targets_wide.csv</code>) gönderdi: 8 bölge satırı ve sağa doğru 8 ayrı çeyrek sütunu (<code>2024_Q1</code> … <code>2025_Q4</code>). Bu hâliyle Power BI’da <em>“Çeyrek bazlı Hedef vs. Gerçekleşen”</em> çizgi grafiği çizemezsiniz çünkü her çeyrek ayrı bir sütundur.</p>
+          <p><strong>Unpivot Other Columns</strong> + <strong>Split Column (By Delimiter <code>_</code>)</strong> uyguladığınızda tablo saniyeler içinde <code>RegionID | RegionName | Year | Quarter | TargetTRY</code> yapısında 64 satırlık kusursuz bir analitik hedef tablosuna dönüşür.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+
+          <h3>1) Split Column ve Merge Columns (<code>customers</code> ve <code>products</code>)</h3>
+          <ol class="steps-list">
+            <li><strong>Split Column (Ad / Soyad Ayrıştırma):</strong> <code>customers</code> sorgusunda <code>CustomerName</code> sütununu seçin → önce <code>Add Column &gt; Duplicate Column</code> (orijinal tam adı korumak için) → kopya sütunda <code>Transform &gt; Split Column &gt; By Delimiter</code> → Delimiter: <code>Space</code>, Split at: <strong>Right-most delimiter</strong> (çift isimli müşterilerde soyadı doğru ayırır!). Oluşan sütunları <code>FirstName</code> ve <code>LastName</code> olarak adlandırın.</li>
+            <li><strong>Merge Columns (Ürün Kodu + Ad Etiketi):</strong> <code>products</code> sorgusunda <code>ProductID</code> ve ardından Ctrl ile <code>ProductName</code> sütunlarını seçin → <strong>Add Column &gt; Merge Columns</strong> (dikkat: <em>Transform</em> değil <em>Add Column</em>, çünkü orijinal <code>ProductID</code> anahtarını kaybetmemeliyiz!) → Separator: <code>Custom</code> (<code> - </code>), New column name: <code>ProductLabel</code> (sonuç: <code>P001 - Kulaklık</code>).</li>
+          </ol>
+
+          <h3>2) Conditional Column ve Custom Column (<code>products</code> ve <code>order_details</code>)</h3>
+          <ol class="steps-list">
+            <li><strong>Conditional Column (Fiyat Segmenti):</strong> <code>products</code> sorgusunda <code>Add Column &gt; Conditional Column</code> tıklayın. Sütun adı: <code>PriceTier</code>. Kurallar:
+              <ul>
+                <li><code>UnitPrice &lt; 2500</code> → <code>Ekonomik</code></li>
+                <li><code>UnitPrice &lt; 6000</code> → <code>Orta Segment</code></li>
+                <li><code>Else</code> → <code>Premium</code></li>
+              </ul>
+              Tipini <code>Text</code> yapın.
+            </li>
+            <li><strong>Custom Column (Brüt Tutar ve İndirim Tutarı):</strong> <code>order_details</code> sorgusunda <code>Add Column &gt; Custom Column</code>:
+              <ul>
+                <li>Ad: <code>GrossAmount</code>, Formül: <code>Number.Round([Quantity] * [UnitPrice], 2)</code></li>
+                <li>Ad: <code>DiscountAmount</code>, Formül: <code>Number.Round([GrossAmount] - [LineTotal], 2)</code></li>
+                <li>İki sütunu da <code>Decimal Number / Fixed Decimal</code> tipine çevirin.</li>
+              </ul>
+            </li>
+          </ol>
+
+          <h3>3) Unpivot Other Columns ve Pivot Column (<code>regional_targets_wide.csv</code>)</h3>
+          <ol class="steps-list">
+            <li><strong>Geniş Hedef Dosyasını Alın:</strong> <code>New Source &gt; Text/CSV</code> ile <code>data/raw/transform_practice/regional_targets_wide.csv</code> dosyasını yükleyin (8 satır, 10 sütun).</li>
+            <li><strong>Unpivot Other Columns:</strong> <code>RegionID</code> ve <code>RegionName</code> sütunlarını seçin → sağ tıklayın → <strong>Unpivot Other Columns (Diğer Sütunları Özet Olmaktan Çıkar)</strong>. Tablo anında <code>64 satır × 4 sütun</code> olur (<code>Attribute</code> ve <code>Value</code>).</li>
+            <li><strong>Split Column ile Yıl ve Çeyreği Ayırın:</strong> <code>Attribute</code> sütununu <code>_</code> ayırıcısından bölün → <code>Year</code> (Whole Number) ve <code>Quarter</code> (Text); <code>Value</code> sütununu <code>TargetTRY</code> (Whole Number / Decimal) yapın.</li>
+            <li><strong>Pivot Column Pratiği (Karşılaştırma İçin):</strong> Aynı sorguda <em>Reference</em> oluşturup <code>Quarter</code> sütununu seçin → <code>Transform &gt; Pivot Column</code> → Values Column: <code>TargetTRY</code>, Aggregate: <code>Sum</code>. Her bölgenin yıl bazlı <code>Q1 | Q2 | Q3 | Q4</code> özet matrisinin nasıl oluştuğunu gözlemleyin.</li>
+          </ol>
+
+          <h3>4) Group By (Sipariş Özeti / Kategori Önizleme)</h3>
+          <ol class="steps-list">
+            <li><strong>Group By Uygulaması:</strong> <code>orders</code> sorgusunun geçici bir kopyasında <code>Transform &gt; Group By</code> seçin → <strong>Advanced</strong> → Group by: <code>SalesChannel</code> ve <code>OrderStatus</code> → New column name: <code>OrderCount</code>, Operation: <strong>Count Rows</strong>. Bu işlem veriyi yüklemeden önce hızlı mutabakat ve özet tablo üretmek için çok güçlüdür.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: <code>regional_targets_wide.csv</code></h2></div>
+          <p><code>data/raw/transform_practice/regional_targets_wide.csv</code> dosyasının ilk 4 satırı (Unpivot öncesi geniş format):</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>RegionID</th><th>RegionName</th><th>2024_Q1</th><th>2024_Q2</th><th>2024_Q3</th><th>2024_Q4</th><th>2025_Q1</th><th>2025_Q2</th><th>2025_Q3</th><th>2025_Q4</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>R01</code></td><td>Marmara</td><td>4140000</td><td>4500000</td><td>4725000</td><td>5175000</td><td>4410000</td><td>4770000</td><td>5040000</td><td>5490000</td></tr>
+                <tr><td><code>R02</code></td><td>Ege</td><td>4784000</td><td>5200000</td><td>5460000</td><td>5980000</td><td>5096000</td><td>5512000</td><td>5824000</td><td>6344000</td></tr>
+                <tr><td><code>R03</code></td><td>İç Anadolu</td><td>5612000</td><td>6100000</td><td>6405000</td><td>7015000</td><td>5978000</td><td>6466000</td><td>6832000</td><td>7442000</td></tr>
+                <tr><td><code>R04</code></td><td>Akdeniz</td><td>4968000</td><td>5400000</td><td>5670000</td><td>6210000</td><td>5292000</td><td>5724000</td><td>6048000</td><td>6588000</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: Dönüşümlerin M Dili Karşılıkları</h2></div>
+          <div class="code-block" data-lang="Power Query M">
+            <div class="code-header"><span>Power Query M – Unpivot Other Columns + Split + Conditional + Group By</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>// 1. Unpivot Other Columns (gelecekteki yeni dönem sütunlarına dayanıklı!)
+Unpivoted = Table.UnpivotOtherColumns(
+    PromotedHeaders,
+    {"RegionID", "RegionName"},
+    "Period",
+    "TargetTRY"
+),
+
+// 2. Split Column (By Delimiter "_")
+SplitPeriod = Table.SplitColumn(
+    Unpivoted,
+    "Period",
+    Splitter.SplitTextByDelimiter("_", QuoteStyle.Csv),
+    {"Year", "Quarter"}
+),
+
+// 3. Merge Columns (products için ProductLabel)
+AddedLabel = Table.AddColumn(
+    ProductsClean,
+    "ProductLabel",
+    each Text.Combine({[ProductID], [ProductName]}, " - "),
+    type text
+),
+
+// 4. Conditional Column (Fiyat Segmenti)
+AddedPriceTier = Table.AddColumn(
+    AddedLabel,
+    "PriceTier",
+    each if [UnitPrice] < 2500 then "Ekonomik"
+         else if [UnitPrice] < 6000 then "Orta Segment"
+         else "Premium",
+    type text
+),
+
+// 5. Group By (Kanal ve Durum bazlı sipariş sayısı)
+GroupedOrders = Table.Group(
+    OrdersClean,
+    {"SalesChannel", "OrderStatus"},
+    {{"OrderCount", each Table.RowCount(_), Int64.Type}}
+)</code></pre>
+          </div>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması: Unpivot Etkisi</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Öncesi (Geniş Tablo: 8 satır × 10 sütun)</h4>
+              <p>Her çeyrek ayrı sütun olduğu için tek bir <em>Çeyrek Slicer</em>’ı oluşturulamaz; yeni çeyrek eklendiğinde görseller tek tek güncellenmek zorundadır.</p>
+              <code>R01 | Marmara | 4140000 | 4500000 | ...</code>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Sonrası (Uzun Tablo: 64 satır × 5 sütun)</h4>
+              <p><code>Year</code> ve <code>Quarter</code> gerçek boyut sütunlarına dönüşür; tek bir <code>SUM(Targets[TargetTRY])</code> ölçüsü tüm çeyrek ve bölgelerde çalışır.</p>
+              <code>R01 | Marmara | 2024 | Q1 | 4140000</code><br>
+              <code>R01 | Marmara | 2024 | Q2 | 4500000</code>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong><code>Transform &gt; Merge Columns</code> ile Birincil Anahtarı Yok Etmek:</strong> <em>Transform</em> sekmesindeki Merge Columns seçili sütunları <strong>siler</strong> ve yerine tek sütun koyar. <code>ProductID</code> kaybolursa veri modeli ilişkisi bozulur! Anahtarları korumak için her zaman <strong>Add Column &gt; Merge Columns</strong> kullanın.</li>
+            <li><strong>Unpivot Columns Yerine Unpivot Other Columns Kullanmamak:</strong> Dönem sütunlarını tek tek seçip <em>Unpivot Columns</em> yaparsanız M koduna sütun adları sabit yazılır; <code>2026_Q1</code> geldiğinde dönüştürülmez.</li>
+            <li><strong>Conditional Column’da Koşul Sırasını Yanlış Yazmak:</strong> İlk olarak <code>UnitPrice &lt; 6000</code>, ikinci olarak <code>UnitPrice &lt; 2500</code> yazarsanız 1.500 TL’lik ürün ilk koşula takılır ve asla <em>Ekonomik</em> etiketi alamaz! (Koşullar yukarıdan aşağıya ilk eşleşmede durur.)</li>
+            <li><strong>Power Query’de Satır Bazlı Kâr Marjı % Kolonu Ekleyip Görselde Ortalamasını Almak:</strong> Satır bazlı yüzdelerin basit ortalaması ağırlıklı kâr marjına eşit değildir! Yüzdeler her zaman DAX Measure (<code>DIVIDE</code>) ile yazılmalıdır.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Yanlış Conditional Sırası Tespiti:</strong> Oluşan <code>PriceTier</code> sütununda <em>Column Profile</em> dağılımına bakın; <em>Ekonomik</em> değerinin 0 çıkması koşul sırası hatasını anında ele verir → Adımın dişli çark (⚙️) simgesinden sıralamayı küçükten büyüğe düzeltin.</li>
+            <li><strong>Custom Column Tip Eksikliği:</strong> Yeni eklenen Custom Column’un solunda <code>ABC123</code> (Any) simgesi görüyorsanız tip atanmamıştır. VertiPaq bu sütunu metin olarak yükler ve toplayamaz → M kodunun sonuna <code>, type number</code> ekleyin veya tip dönüştürme adımı koyun.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 4.1 – Bölge Hedefleri Unpivot + İndirim Bandı Sınıflandırması</span>
+            <p>1. <code>data/raw/transform_practice/regional_targets_wide.csv</code> tablosuna <strong>Unpivot Other Columns</strong> ve <strong>Split Column</strong> uygulayarak 64 satırlık <code>RegionalTargets</code> sorgusunu oluşturun; ardından <strong>Group By</strong> ile <code>Year</code> bazında toplam hedef tutarlarını hesaplayın.</p>
+            <p>2. <code>order_details</code> sorgusunda <code>Conditional Column</code> ile <code>DiscountBand</code> sütunu oluşturun: <code>0 → "İndirimsiz"</code>, <code>&lt;= 0.10 → "Düşük İndirim (%5-%10)"</code>, <code>Else → "Yüksek İndirim (%15-%20)"</code>.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (M Kodu ve Beklenen Rakamlar)</summary>
+            <div class="accordion-body">
+              <p><strong>1. RegionalTargets Toplamları (Group By Year):</strong></p>
+              <ul>
+                <li>8 bölgenin baz toplamı = <code>45.700.000 TL</code>.</li>
+                <li><strong>2024 Toplam Hedef</strong> (<code>0.92 + 1.00 + 1.05 + 1.15 = 4.12</code> çarpanı): <code>188.284.000 TL</code>.</li>
+                <li><strong>2025 Toplam Hedef</strong> (<code>0.98 + 1.06 + 1.12 + 1.22 = 4.38</code> çarpanı): <code>200.166.000 TL</code>.</li>
+              </ul>
+              <p><strong>2. DiscountBand M İfadesi:</strong></p>
+              <div class="code-block" data-lang="Power Query M">
+                <div class="code-header"><span>Power Query M – DiscountBand</span><button class="copy-btn" type="button">Kopyala</button></div>
+                <pre><code>Table.AddColumn(
+    PreviousStep,
+    "DiscountBand",
+    each if [DiscountRate] = 0 then "İndirimsiz"
+         else if [DiscountRate] <= 0.10 then "Düşük İndirim (%5-%10)"
+         else "Yüksek İndirim (%15-%20)",
+    type text
+)</code></pre>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Unpivot Other Columns sabit kimlik sütunlarını (RegionID, RegionName) sabitler; kaynak dosyaya gelecekte 2026_Q1 gibi yeni dönem sütunları eklense bile otomatik olarak dönüştürülür.">
+            <div class="quiz-q">1. Aylık/çeyreklik sütunları içeren geniş bir bütçe dosyasında neden “Unpivot Columns” yerine “Unpivot Other Columns” tercih edilmelidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Daha az satır ürettiği için</button>
+              <button class="quiz-opt" type="button">B) Gelecekte yeni dönem sütunları eklendiğinde sorgunun kırılmadan otomatik çalışması için</button>
+              <button class="quiz-opt" type="button">C) Sütunları metin tipine çevirdiği için</button>
+              <button class="quiz-opt" type="button">D) Sadece sayısal olmayan sütunlarda çalıştığı için</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Transform sekmesindeki Merge Columns kaynak sütunları silerek yerinde birleştirir; anahtar sütunları (ProductID gibi) kaybetmemek için Add Column > Merge Columns kullanılmalıdır.">
+            <div class="quiz-q">2. <code>ProductID</code> ve <code>ProductName</code> sütunlarını birleştirip <code>ProductLabel</code> üretirken <code>ProductID</code> sütununun silinmemesi için hangi sekme kullanılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Add Column &gt; Merge Columns</button>
+              <button class="quiz-opt" type="button">B) Transform &gt; Merge Columns</button>
+              <button class="quiz-opt" type="button">C) View &gt; Merge Columns</button>
+              <button class="quiz-opt" type="button">D) Home &gt; Remove Columns</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="3" data-explanation="Kâr marjı % gibi oranlar dinamik filtre bağlamına göre ağırlıklı hesaplanmalıdır; Power Query'de satır bazlı yüzde ekleyip ortalamasını almak matematiksel olarak yanlış sonuç verir.">
+            <div class="quiz-q">3. Aşağıdakilerden hangisi Power Query Custom Column yerine mutlaka DAX Measure olarak hesaplanmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Ad ve Soyad ayrıştırma</button>
+              <button class="quiz-opt" type="button">B) Fiyat Segmenti (Ekonomik/Orta/Premium)</button>
+              <button class="quiz-opt" type="button">C) Ürün Kodu + Ürün Adı birleşik etiketi</button>
+              <button class="quiz-opt" type="button">D) Kategori veya yıl bazında dinamik Kâr Marjı (%)</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Tekil tablolar içindeki tüm temizlik ve yapısal dönüşümleri tamamladık. <strong>Modül 5</strong>’te birden fazla tabloyu dikey olarak birleştiren <strong>Append Queries</strong> ve yatay olarak birleştiren <strong>Merge Queries</strong> (6 Join türü dahil) işlemlerini kullanarak yetim kayıtları (<code>C9999</code>, <code>P999</code>) <em>Left Anti Join</em> ile yakalayacak ve <code>orders + order_details</code> birleşiminden <strong><code>FactSales</code></strong> olgu tablomuzu inşa edeceğiz.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-query/unpivot-column" target="_blank" rel="noopener noreferrer">Microsoft Learn – Unpivot columns in Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/pivot-columns" target="_blank" rel="noopener noreferrer">Microsoft Learn – Pivot columns in Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/group-by" target="_blank" rel="noopener noreferrer">Microsoft Learn – Group rows of data (Group By)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/add-conditional-column" target="_blank" rel="noopener noreferrer">Microsoft Learn – Add a conditional column</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/split-columns-delimiter" target="_blank" rel="noopener noreferrer">Microsoft Learn – Split columns by delimiter</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-03-veri-temizleme-ve-veri-kalitesi.html">← Modül 3: Veri Temizleme ve Kalite</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-05-append-ve-merge-queries.html">Modül 4’ü Tamamla ve Modül 5’e Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

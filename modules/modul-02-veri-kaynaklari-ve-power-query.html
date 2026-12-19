@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 2: Veri Kaynakları ve Power Query Editor | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="2">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 1 • Temeller &amp; Power Query</span>
+            <span class="badge badge-info">Modül 02 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 45 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 1</span>
+          </div>
+          <h1>Modül 2: Veri Kaynakları ve Power Query Editor</h1>
+          <p class="hero-lead">Ham CSV dosyalarını Power BI Desktop’a doğru karakter kodlaması (UTF-8) ve bölgesel ayarlarla (Locale) almayı, Power Query Editor bileşenlerini ve veri tiplerinin M dilindeki karşılıklarını öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Extract → Transform → Load (ETL)</strong> sürecinde Power Query Editor’ün konumunu ve rolünü açıklayabileceksiniz.</li>
+            <li><code>Get Data &gt; Text/CSV</code> bağlayıcısında <strong>File Origin (UTF-8)</strong> ve <strong>Delimiter (Virgül)</strong> ayarlarını Türkçe karakterleri bozmadan yapılandırabileceksiniz.</li>
+            <li>Power Query Editor’ün 5 temel panelini (<em>Ribbon, Queries, Data Preview, Formula Bar, Query Settings / Applied Steps</em>) etkin biçimde kullanabileceksiniz.</li>
+            <li>Otomatik <strong>Changed Type</strong> adımının neden tehlikeli olabileceğini ve <strong>Using Locale (Yerel Ayar Kullanarak)</strong> ile ondalık nokta (<code>5463.97</code>) / tarih farklarının nasıl güvenli dönüştürüleceğini uygulayabileceksiniz.</li>
+            <li>Temel M fonksiyonlarını (<code>Csv.Document</code>, <code>Table.PromoteHeaders</code>, <code>Table.TransformColumnTypes</code>) okuyabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p><strong>Power Query</strong>, Power BI Desktop’ın veri alma (<em>Extract</em>) ve dönüştürme (<em>Transform</em>) motorudur. Arka planda <strong>M dili (Power Query Formula Language)</strong> adı verilen işlevsel (functional) bir dil üretir. Kullanıcı arayüzünde yaptığınız her tıklama (sütun adı değiştirme, filtreleme, tip dönüştürme), sağdaki <strong>Applied Steps (Uygulanan Adımlar)</strong> listesine yeni bir M satırı olarak kaydedilir.</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart LR
+    E["EXTRACT\nGet Data > Text/CSV\n(UTF-8, Delimiter: ,)"] --> T["TRANSFORM\nPower Query Editor\n(Promote Headers, Tip & Temizlik)"]
+    T --> L["LOAD\nClose & Apply\n(VertiPaq Semantic Model)"]
+            </div>
+            <p class="diagram-caption">Şekil 2.1 – Power Query’nin Extract → Transform → Load (ETL) yaşam döngüsü.</p>
+          </div>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Power Query Editor’ün 5 Temel Alanı</summary>
+            <div class="accordion-body">
+              <ol>
+                <li><strong>Ribbon (Şerit):</strong> <em>Home</em> (temel yönetim), <em>Transform</em> (mevcut kolonu yerinde değiştirir), <em>Add Column</em> (yeni kolon üretir), <em>View</em> (veri kalitesi profilleme ve formül çubuğu).</li>
+                <li><strong>Queries Pane (Sol Panel):</strong> İçe aktarılan tüm tabloların/sorguların listesi ve klasör grupları.</li>
+                <li><strong>Data Preview (Orta Izgara):</strong> İlk 1.000 satırın önizlemesi ve her sütun başlığının solunda <strong>veri tipi simgesi</strong> (<code>ABC</code> Metin, <code>123</code> Tam Sayı, <code>1.2</code> Ondalık, takvim simgesi Tarih).</li>
+                <li><strong>Formula Bar (Formül Çubuğu):</strong> Seçili adımın ürettiği gerçek M ifadesi.</li>
+                <li><strong>Query Settings / Applied Steps (Sağ Panel):</strong> Sorgu adı ve tüm dönüşüm adımlarının kronolojik geçmişi.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Veri Tipi ve Locale Yönetimine İhtiyaç Duyulur?</h2></div>
+          <p>CSV dosyaları aslında <strong>düz metin (plain text)</strong> dosyalarıdır; içlerinde “bu sütun sayıdır, şu sütun tarihtir” bilgisi saklanmaz. Türkçe Windows sistemlerde ondalık ayırıcı <strong>virgül (<code>,</code>)</strong> iken, bizim proje CSV dosyalarımızda (<code>products.csv</code> ve <code>order_details.csv</code>) uluslararası standart olan <strong>nokta (<code>.</code>)</strong> kullanılmıştır (ör. <code>5463.97</code>).</p>
+          <div class="callout callout-danger">
+            <span class="callout-title">Türkiye’deki Analistlerin En Büyük Tuzağı: Locale Çarpılması!</span>
+            Windows dili Türkçe olan bir bilgisayarda <code>5463.97</code> değerini yerel ayar belirtmeden doğrudan <em>Decimal Number</em> tipine çevirirseniz Power Query noktayı <strong>binlik ayırıcı</strong> sanabilir ve <code>5.463,97 TL</code> olması gereken fiyatı <strong><code>546.397 TL</code></strong> (100 kat büyük!) olarak okuyabilir!
+          </div>
+
+          <h3>Veri Tipi Dönüştürme Alternatifleri</h3>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Yöntem</th>
+                  <th>Nasıl Çalışır?</th>
+                  <th>Risk / Avantaj</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Standart Tip Değiştirme</strong> (<code>ABC → 1.2</code>)</td>
+                  <td>Bilgisayarın / dosyanın varsayılan dil ayarını kullanır.</td>
+                  <td class="cell-error">Türkçe Windows’ta noktalı ondalık (<code>5463.97</code>) 100 kat büyüyebilir veya hata verebilir.</td>
+                </tr>
+                <tr>
+                  <td><strong>Using Locale… (Yerel Ayar Kullanarak)</strong></td>
+                  <td>Kolon bazında kaynak dil (<code>English (United States)</code>) belirtir.</td>
+                  <td class="cell-fixed">Bilgisayar dili ne olursa olsun <code>5463.97</code> her zaman doğru <code>5.463,97</code> olur!</td>
+                </tr>
+                <tr>
+                  <td><strong>Dosya Düzeyi Regional Settings</strong></td>
+                  <td><code>File &gt; Options &gt; Current File &gt; Regional Settings</code> değiştirilir.</td>
+                  <td class="cell-warn">Tüm dosyayı etkiler; farklı kaynak dillerini karıştırıyorsanız kolon bazlı <em>Using Locale</em> daha güvenlidir.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>E-ticaret platformundan her gece dışa aktarılan <code>orders.csv</code> (3.200 satır) ve <code>order_details.csv</code> (9.563 satır) dosyaları UTF-8 kodlamasıyla ve nokta ondalıklı (<code>7063.59</code>) gelirken, müşteri ve bölge isimleri Türkçe karakterler (<code>İç Anadolu, Güneydoğu Anadolu, Kıbrıs, Şahin, Çelik, Kılıç</code>) içermektedir.</p>
+          <p>Bir analist dosyayı <code>1252: Western European</code> kodlamasıyla içe aktardığında <code>İç Anadolu</code> değeri <code>Ä°Ã§ Anadolu</code> biçiminde bozulur; <code>Using Locale</code> kullanmadığında ise <code>99 Milyon TL</code> olan toplam satış <code>9,9 Milyar TL</code> gibi feci bir rakama fırlayabilir. Doğru <em>Extract</em> ayarları bu iki felaketi daha ilk dakikada engeller.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>İlk CSV’yi Bağlayın:</strong> Power BI Desktop’ta <code>Home &gt; Get data &gt; Text/CSV</code> yolunu seçin ve <code>data/raw/regions.csv</code> dosyasını açın.</li>
+            <li><strong>Önizleme Penceresini Doğrulayın:</strong>
+              <ul>
+                <li><strong>File Origin:</strong> <code>65001: Unicode (UTF-8)</code> seçili olduğundan emin olun (<code>İç Anadolu, Kıbrıs</code> harfleri düzgün görünmeli).</li>
+                <li><strong>Delimiter:</strong> <code>Comma (Virgül)</code> seçili olsun.</li>
+                <li><strong>ÖNEMLİ:</strong> <code>Load</code> yerine her zaman <strong>Transform Data (Verileri Dönüştür)</strong> butonuna tıklayın!</li>
+              </ul>
+            </li>
+            <li><strong>Diğer 4 Ham CSV’yi Power Query İçinden Ekleyin:</strong> Power Query Editor açıkken <code>Home &gt; New Source &gt; Text/CSV</code> ile sırasıyla <code>products.csv</code>, <code>customers.csv</code>, <code>orders.csv</code> ve <code>order_details.csv</code> dosyalarını içeri alın (hepsinde <code>UTF-8</code> doğrulayın).</li>
+            <li><strong>Otomatik “Changed Type” Adımını Kontrol Edin:</strong> Her sorguda sağdaki <strong>Applied Steps</strong> paneline bakın. Power Query, CSV yüklerken otomatik olarak <code>Source → Promoted Headers → Changed Type</code> adımlarını ekler.</li>
+            <li><strong><code>products</code> Sorgusunda Güvenli Tip Dönüşümü:</strong>
+              <ul>
+                <li>Önce otomatik <code>Changed Type</code> adımının yanındaki <code>X</code> ile bu adımı silin (çünkü <code>UnitPrice</code> içindeki <code>hatalı_fiyat</code> metni otomatik dönüşümde <code>Error</code> üretmiştir veya nokta ondalığı yanlış yorumlamıştır).</li>
+                <li><code>UnitCost</code> sütununun solundaki <code>ABC</code> simgesine tıklayın → <strong>Using Locale… (Yerel Ayar Kullanarak)</strong> seçin → Data Type: <code>Decimal Number</code>, Locale: <code>English (United States)</code> → <strong>OK</strong>.</li>
+                <li><code>UnitPrice</code> sütununu şimdilik <code>Text</code> bırakın (Modül 3’te önce <code>hatalı_fiyat</code> değerini onarıp sonra <em>Using Locale</em> ile Decimal yapacağız!).</li>
+              </ul>
+            </li>
+            <li><strong>Sorguları İnceleyin (Henüz Kapatmayın veya Apply Etmeden Kaydedin):</strong> Sol panelde 5 ham sorgunuzun (<code>regions</code>, <code>products</code>, <code>customers</code>, <code>orders</code>, <code>order_details</code>) eksiksiz listelendiğini doğrulayın.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: <code>data/raw/products.csv</code> ve <code>orders.csv</code></h2></div>
+          <p><code>products.csv</code> ham dosyasından ilk 5 satır + hatalı 13. ürün satırı:</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>ProductID</th><th>ProductName</th><th>Category</th><th>UnitPrice (Ham)</th><th>UnitCost (Ham)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>P001</code></td><td>Kulaklık</td><td>Elektronik</td><td><code>5463.97</code></td><td><code>2663.70</code></td></tr>
+                <tr><td><code>P002</code></td><td>Monitör</td><td>Elektronik</td><td><code>2395.75</code></td><td><code>1310.39</code></td></tr>
+                <tr><td><code>P003</code></td><td>Klavye</td><td class="cell-warn"><code>' elektronik '</code></td><td><code>6281.09</code></td><td><code>4290.05</code></td></tr>
+                <tr><td><code>P009</code></td><td class="cell-warn"><code>'  Lamba '</code></td><td>Ev ve Yaşam</td><td><code>1936.11</code></td><td><code>1271.60</code></td></tr>
+                <tr><td><code>P013</code></td><td>Kalem Seti</td><td>Ofis</td><td class="cell-error"><code>hatalı_fiyat</code></td><td><code>4729.01</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: M Dili Karşılıkları</h2></div>
+          <p><code>products.csv</code> dosyasını Power Query’ye alıp <code>UnitCost</code> kolonunu <code>en-US</code> yerel ayarıyla ondalık sayıya çevirdiğinizde Power Query’nin arka planda ürettiği M kodu şöyledir:</p>
+
+          <div class="code-block" data-lang="Power Query M">
+            <div class="code-header"><span>Power Query M – CSV Extract ve Using Locale Tip Dönüşümü</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>let
+    // 1. EXTRACT: UTF-8 (Encoding=65001) ve virgül ayırıcı ile CSV okuma
+    Source = Csv.Document(
+        File.Contents("C:\PowerBI_Egitim\data\raw\products.csv"),
+        [Delimiter=",", Columns=5, Encoding=65001, QuoteStyle=QuoteStyle.None]
+    ),
+    // 2. İlk satırı sütun başlığına yükseltme
+    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    // 3. Metin kolonlarının tipini belirleme
+    TextTypes = Table.TransformColumnTypes(
+        PromotedHeaders,
+        {{"ProductID", type text}, {"ProductName", type text}, {"Category", type text}}
+    ),
+    // 4. Using Locale ("en-US") ile nokta ondalıklı UnitCost dönüşümü
+    UnitCostDecimal = Table.TransformColumnTypes(
+        TextTypes,
+        {{"UnitCost", type number}},
+        "en-US"
+    )
+in
+    UnitCostDecimal</code></pre>
+          </div>
+
+          <ul>
+            <li><code>Encoding=65001</code>: UTF-8 karakter setini sabitler; Türkçe karakterler (<code>ğ, ü, ş, ı, İ, ö, ç</code>) hiçbir makinede bozulmaz.</li>
+            <li><code>Table.PromoteHeaders</code>: CSV’nin 1. satırını sütun adları (<code>ProductID, ProductName...</code>) hâline getirir.</li>
+            <li><code>Table.TransformColumnTypes(..., "en-US")</code>: Üçüncü parametre olan <code>"en-US"</code> kültür kodu sayesinde, rapor Türkçe Windows’ta açılsa bile <code>2663.70</code> doğru biçimde <code>2.663,70</code> ondalık sayısına dönüştürülür.</li>
+            <li><strong>Fixed Decimal Number (<code>Currency.Type</code>) vs Decimal Number (<code>type number</code>):</strong> Parasal alanlarda yuvarlama sapmalarını önlemek için nihai modelde <em>Fixed Decimal Number</em> (4 ondalık hassasiyetli sabit ondalık) önerilir; <code>Using Locale</code> adımında <code>Currency.Type</code> seçilebilir.</li>
+          </ul>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Alan / Sütun</th>
+                  <th>Öncesi (Hatalı Kodlama &amp; Varsayılan Tip)</th>
+                  <th>Sonrası (UTF-8 + Using Locale "en-US")</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>regions[RegionName]</code></td>
+                  <td class="cell-error"><code>Ä°Ã§ Anadolu</code>, <code>KÄ±brÄ±s</code> (ANSI 1252)</td>
+                  <td class="cell-fixed"><code>İç Anadolu</code>, <code>Kıbrıs</code> (UTF-8 / 65001)</td>
+                </tr>
+                <tr>
+                  <td><code>products[UnitCost]</code> (<code>P001</code>)</td>
+                  <td class="cell-error"><code>266.370</code> (100x hatalı!) veya <code>Text</code></td>
+                  <td class="cell-fixed"><code>2.663,70</code> (Doğru Decimal / Fixed Decimal)</td>
+                </tr>
+                <tr>
+                  <td><code>products[UnitPrice]</code> (<code>P013</code>)</td>
+                  <td class="cell-error">Otomatik Changed Type ile <code>Error</code></td>
+                  <td class="cell-fixed">Temizlik öncesi <code>Text</code> tutularak veri kaybı önlendi</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Otomatik <code>Changed Type</code> Adımını Sorgulamadan Bırakmak:</strong> Power Query yalnızca ilk 200 satıra bakarak tip tahmin eder. 500. satırda metin veya farklı tarih formatı varsa yükleme anında sessizce <code>Error</code> (veya <code>null</code>) oluşur.</li>
+            <li><strong>ID Kolonlarını Sayı Tipine Çevirmek:</strong> Müşteri veya posta kodları yalnızca rakam içeriyorsa (ör. <code>00124</code>), Whole Number tipine çevirmek baştaki sıfırları siler. Bizim verimizde <code>C0001, P001, R01</code> zaten metin olduğu için her zaman <code>Text</code> kalmalıdır.</li>
+            <li><strong><code>Columns=5</code> Sabit Parametresini Unutmak:</strong> <code>Csv.Document</code> varsayılan olarak kolon sayısını sabit yazar. Kaynak CSV’ye gelecekte yeni bir kolon eklenirse <code>Columns=5</code> parametresi yeni kolonu gizler (bunu silmek şemayı esnek tutar).</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Locale Hatası Tespiti:</strong> <code>order_details[LineTotal]</code> toplamı veya tek bir satırdaki <code>UnitPrice</code> değeri mantıksız derecede büyük (ör. <code>706.359</code> yerine <code>7.063,59</code>) görünüyorsa <code>Changed Type</code> adımını silip <strong>Using Locale → English (United States)</strong> uygulayın.</li>
+            <li><strong>Encoding Hatası Tespiti:</strong> <code>View</code> önizlemesinde <code>Ã, Ä, Å</code> karakterleri görüyorsanız <code>Source</code> adımındaki dişli çark (⚙️) simgesine tıklayıp <code>File Origin = 65001: Unicode (UTF-8)</code> seçin.</li>
+            <li><strong>Gizli Tip Hatalarını Görme:</strong> Power Query’nin en alt sol köşesindeki <em>“Column profiling based on top 1000 rows”</em> yazısına tıklayıp <strong>“Column profiling based on entire data set”</strong> seçin; böylece 9.563 satırın tamamındaki tip hataları kırmızı çizgiyle görünür.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 2.1 – 5 Ham CSV Tablosunun Power Query’ye Güvenli Alınması</span>
+            <p>1. <code>data/raw/</code> klasöründeki <code>regions.csv</code>, <code>products.csv</code>, <code>customers.csv</code>, <code>orders.csv</code> ve <code>order_details.csv</code> dosyalarının beşini de Power Query Editor’e alın.</p>
+            <p>2. Beş sorgunun tamamında otomatik oluşan <code>Changed Type</code> adımlarını inceleyin; <code>orders.csv</code> ve <code>order_details.csv</code> sorgularında otomatik <code>Changed Type</code> adımının kaç adet kırmızı <code>Error</code> hücresi ürettiğini (özellikle <code>OrderDate</code>, <code>Quantity</code> ve <code>LineTotal</code> kolonlarında) <em>based on entire data set</em> profillemesiyle tespit edin.</p>
+            <p>3. Bu otomatik <code>Changed Type</code> adımlarını kaldırın ve yalnızca temiz olan <code>regions</code> tablosunun üç sütununu <code>Text</code> olarak ayarlayın.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (Beklenen Hata Gözlemleri)</summary>
+            <div class="accordion-body">
+              <p>Otomatik <code>Changed Type</code> açıkken tüm veri seti (<em>entire data set</em>) profiline geçtiğinizde şunları görmelisiniz:</p>
+              <ul>
+                <li><code>products[UnitPrice]</code>: <strong>1 Error</strong> (<code>P013</code> satırındaki <code>hatalı_fiyat</code>).</li>
+                <li><code>orders[OrderDate]</code>: <strong>1 veya 2 Error</strong> — <code>O00046</code> satırındaki <code>31/31/2024</code> her yerel ayarda <code>Error</code> verir; <code>O00004</code> satırındaki <code>15/02/2024</code> ise <code>en-US</code> yerel ayarında <code>Error</code> verir (15. ay olmadığı için).</li>
+                <li><code>order_details[Quantity]</code>: <strong>1 Error</strong> (<code>OD000026</code> satırındaki <code>iki</code>).</li>
+                <li><code>order_details[LineTotal]</code>: <strong>1 Error</strong> (<code>OD000046</code> satırındaki tek boşluk <code>' '</code>).</li>
+              </ul>
+              <p>Bu nedenle kuralımız nettir: <strong>Önce metin temizliği ve hata onarımı (Modül 3), sonra güvenli <code>Using Locale</code> tip dönüşümü!</strong></p>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="UTF-8 (65001) kodlaması Türkçe karakterlerin (ğ, ü, ş, ı, İ, ö, ç) bozulmadan okunmasını garanti eder.">
+            <div class="quiz-q">1. CSV dosyasındaki “İç Anadolu” ve “Kıbrıs” değerleri bozuk karakterlerle görünüyorsa ilk kontrol edilecek parametre hangisidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) QuoteStyle</button>
+              <button class="quiz-opt" type="button">B) Delimiter</button>
+              <button class="quiz-opt" type="button">C) File Origin / Encoding (65001: UTF-8)</button>
+              <button class="quiz-opt" type="button">D) PromoteAllScalars</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Using Locale ile 'English (United States)' seçmek, bilgisayarın işletim sistemi dili Türkçe olsa dahi 5463.97 gibi nokta ondalıklı sayıların doğru yorumlanmasını sağlar.">
+            <div class="quiz-q">2. Türkçe Windows kullanan bir analist, nokta ondalıklı (“5463.97”) bir CSV sütununu en güvenli şekilde sayıya nasıl dönüştürmelidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Doğrudan Whole Number seçerek</button>
+              <button class="quiz-opt" type="button">B) Sütun tip menüsünden “Using Locale…” seçip Decimal/Fixed Decimal + English (United States) belirterek</button>
+              <button class="quiz-opt" type="button">C) Report view’da format string değiştirerek</button>
+              <button class="quiz-opt" type="button">D) CSV dosyasını Notepad ile açıp elle değiştirerek</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Power Query varsayılan olarak sadece ilk 1.000 satırı profiller. 9.563 satırlık order_details tablosundaki tüm hataları görmek için 'entire data set' seçilmelidir.">
+            <div class="quiz-q">3. 9.563 satırlık <code>order_details.csv</code> tablosunda 9.564. satırdaki bir sorunu profil çubuğunda görebilmek için ne yapılmalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Alt durum çubuğundan “Column profiling based on entire data set” seçilmelidir</button>
+              <button class="quiz-opt" type="button">B) Tablo Excel’e kopyalanmalıdır</button>
+              <button class="quiz-opt" type="button">C) Auto date/time açılmalıdır</button>
+              <button class="quiz-opt" type="button">D) Close &amp; Apply’a iki kez tıklanmalıdır</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>5 ham CSV dosyamız artık Power Query Editor içinde ve bozuk hücreleri ilk kez kendi gözlerimizle tespit ettik. <strong>Modül 3</strong>’te bu 18 kasıtlı veri kalitesi sorununun her birini iş kurallarına göre (onarım vs. karantina ayrımıyla) adım adım temizleyeceğiz.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-query/connectors/text-csv" target="_blank" rel="noopener noreferrer">Microsoft Learn – Power Query Text/CSV connector</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/data-types" target="_blank" rel="noopener noreferrer">Microsoft Learn – Data types in Power Query (Using Locale)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/powerquery-m/csv-document" target="_blank" rel="noopener noreferrer">Microsoft Learn – Csv.Document (M Language Reference)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/powerquery-m/table-transformcolumntypes" target="_blank" rel="noopener noreferrer">Microsoft Learn – Table.TransformColumnTypes (M Language Reference)</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-01-arayuz-ve-temel-kavramlar.html">← Modül 1: Arayüz ve Kavramlar</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-03-veri-temizleme-ve-veri-kalitesi.html">Modül 2’yi Tamamla ve Modül 3’e Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

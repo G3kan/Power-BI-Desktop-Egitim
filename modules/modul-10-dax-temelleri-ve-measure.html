@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 10: DAX Temelleri ve Measure | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="10">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 3 • DAX &amp; Time Intelligence</span>
+            <span class="badge badge-info">Modül 10 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 55 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 9</span>
+          </div>
+          <h1>Modül 10: DAX Temelleri ve Measure</h1>
+          <p class="hero-lead">DAX dilinin temel çalışma mantığını, Calculated Column ile Measure farkını, Explicit Measure disiplinini ve 7 temel DAX fonksiyonunu (<code>SUM</code>, <code>AVERAGE</code>, <code>COUNTROWS</code>, <code>DISTINCTCOUNT</code>, <code>DIVIDE</code>, <code>IF</code>, <code>SWITCH</code>) tüm parametreleri ve doğrulanmış sonuçlarıyla öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>DAX (Data Analysis Expressions)</strong> dilinin Excel formüllerinden neden farklı olduğunu (hücre değil, <em>sütun ve tablo</em> tabanlı çalışma) kavrayabileceksiniz.</li>
+            <li><strong>Calculated Column (Hesaplanan Sütun)</strong> ile <strong>Measure (Ölçü)</strong> arasındaki bellek, hesaplama zamanı ve kullanım farkını ayırt edebileceksiniz.</li>
+            <li><strong>Implicit Measure</strong> yerine neden daima <strong>Explicit Measure</strong> yazılması gerektiğini ve merkezi bir <code>_Measures</code> tablosu kurmayı öğreneceksiniz.</li>
+            <li><code>SUM</code>, <code>AVERAGE</code>, <code>COUNTROWS</code>, <code>DISTINCTCOUNT</code>, <code>DIVIDE</code>, <code>IF</code> ve <code>SWITCH</code> fonksiyonlarını sözdizimi, parametreleri, senaryoları, beklenen sonuçları ve benzer fonksiyonlardan farklarıyla uygulayabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p><strong>DAX</strong>, Power BI’ın analitik hesaplama dilidir. Excel’de bir hücreye (<code>=B2*C2</code>) referans verirken, DAX’ta asla tek bir hücreye referans vermezsiniz; daima <strong><code>TabloAdı[SütunAdı]</code></strong> biçiminde sütunlara ve <strong><code>[ÖlçüAdı]</code></strong> biçiminde ölçülere referans verirsiniz.</p>
+
+          <h3>Calculated Column vs. Measure Karşılaştırması</h3>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Özellik</th><th>Calculated Column (Hesaplanan Sütun)</th><th>Measure (Ölçü)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Ne Zaman Hesaplanır?</strong></td><td>Veri yenileme (Refresh) anında satır satır</td><td>Kullanıcı rapora tıkladığı/filtrelediği anda (Query time)</td></tr>
+                <tr><td><strong>RAM Tüketimi</strong></td><td class="cell-warn">VertiPaq belleğinde fiziksel olarak saklanır (dosyayı büyütür)</td><td class="cell-fixed">Bellekte yer kaplamaz; yalnızca CPU ile anlık hesaplanır</td></tr>
+                <tr><td><strong>Varsayılan Bağlam</strong></td><td><strong>Row Context</strong> (mevcut satırı görür)</td><td><strong>Filter Context</strong> (görseldeki tüm dilimleyici/eksen filtrelerini görür)</td></tr>
+                <tr><td><strong>Nerede Kullanılır?</strong></td><td>Slicer, eksen, satır/sütun gruplama (statik sınıflandırma)</td><td>KPI kartları, grafik değerleri, oranlar (%), toplamlar, YoY</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Implicit Measure vs. Explicit Measure</summary>
+            <div class="accordion-body">
+              <ul>
+                <li><strong>Implicit Measure (Örtük Ölçü):</strong> <code>FactSales[LineTotal]</code> sütununu doğrudan bir grafiğe sürüklediğinizde Power BI’ın arka planda otomatik ürettiği “Sum of LineTotal” özetidir. Başka DAX formüllerinde yeniden kullanılamaz, biçimi her görselde yeniden ayarlanmalıdır ve Calculation Groups / MDX özellikleriyle uyumsuzdur.</li>
+                <li><strong>Explicit Measure (Açık Ölçü):</strong> Sizin <code>Toplam Satış = SUM(FactSales[LineTotal])</code> şeklinde elle yazdığınız, para birimi biçimini tek yerden tanımladığınız ve <code>[Brüt Kâr]</code>, <code>[Kâr Marjı %]</code> gibi onlarca başka ölçüde yeniden kullanabildiğiniz profesyonel ölçüdür. <strong>Kural:</strong> Her zaman Explicit Measure yazın!</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden DAX Measure’larına İhtiyaç Duyulur?</h2></div>
+          <p>Bir satış raporunda <strong>Ortalama Sipariş Değeri (AOV)</strong> veya <strong>Kâr Marjı %</strong> gibi metrikler, kullanıcının seçtiği yıl, kategori, bölge veya satış kanalına göre <em>anlık</em> değişir. Örneğin 2024 Elektronik kategorisinde farklı, 2025 Kıbrıs bölgesinde farklıdır. Tüm kombinasyonları önceden tablo sütunu olarak hesaplamak hem imkânsız hem de matematiksel olarak hatalıdır (oranların ortalaması toplam oran değildir!). DAX Measure’ları tek bir formülle sınırsız filtre kombinasyonunda %100 doğru sonuç üretir.</p>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Yönetim kurulunun haftalık özet ekranı için 6 temel KPI isteniyor: <strong>Toplam Satış</strong> (<code>99.070.384,59 TL</code>), <strong>Toplam Sipariş</strong> (<code>3.198</code>), <strong>Toplam Müşteri</strong> (<code>500</code>), <strong>Ortalama Satır Tutarı</strong> (<code>10.369,52 TL</code>), <strong>Ortalama Sipariş Değeri (AOV)</strong> (<code>30.978,86 TL</code>) ve her kategorinin <strong>Performans Etiketi</strong> (<em>Yüksek / Orta / Geliştirilmeli</em>). Şimdi bunları 7 temel DAX fonksiyonuyla adım adım kuracağız.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>Merkezi <code>_Measures</code> Tablosunu Oluşturun:</strong> <code>Home &gt; Enter data (Veri gir)</code> tıklayın → Tablo adını <code>_Measures</code> yapın (alt çizgi en üstte görünmesini sağlar) → <strong>Load</strong>.</li>
+            <li><strong>İlk Ölçünüzü Yazın:</strong> Data panelinde <code>_Measures</code>’a sağ tıklayın → <strong>New measure</strong> → <code>Toplam Satış = SUM(FactSales[LineTotal])</code> yazın ve Enter’a basın.</li>
+            <li><strong>Gereksiz <code>Column1</code> Sütununu Gizleyin/Silin:</strong> İlk ölçüyü oluşturduktan sonra <code>_Measures</code> altındaki boş <code>Column1</code>’e sağ tıklayıp <strong>Delete from model</strong> deyin. <code>_Measures</code> simgesi anında <strong>hesap makinesi (Ölçü Tablosu)</strong> simgesine dönüşür ve Data panelinin en üstüne çıkar!</li>
+            <li><strong>Ölçüleri Biçimlendirin ve Klasörleyin:</strong> Her ölçü seçiliyken üstteki <em>Measure tools</em> sekmesinden para birimini (<code>₺ Turkish</code> veya <code>#,##0.00 TL</code>), tam sayıları (<code>#,##0</code>) ve yüzdeleri (<code>0.00%</code>) ayarlayın; Model view’da <em>Display folder</em> ile <code>01_Temel_KPI</code> klasörüne toplayın.</li>
+            <li><strong>Test Edin:</strong> Report view’da bir Table görseline <code>DimProducts[Category]</code> ve oluşturduğunuz ölçüleri sürükleyerek sonuçları Bölüm 6’daki doğrulanmış tabloyla karşılaştırın.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Doğrulanmış Temel DAX Referans Tablosu</h2></div>
+          <p><code>data/clean/</code> Star Schema modelimiz üzerinde bu modüldeki 7 fonksiyonun üretmesi gereken kesin sonuçlar:</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Kategori</th><th>Toplam Satış (<code>SUM</code>)</th><th>Satır Sayısı (<code>COUNTROWS</code>)</th><th>Toplam Adet (<code>SUM</code>)</th><th>Satış Bandı (<code>SWITCH</code>)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Spor</td><td><code>23.883.247,39 TL</code></td><td>1.784</td><td>4.471</td><td>Lider Kategori</td></tr>
+                <tr><td>Ofis</td><td><code>23.662.110,06 TL</code></td><td>1.940</td><td>4.831</td><td>Lider Kategori</td></tr>
+                <tr><td>Elektronik</td><td><code>22.989.562,26 TL</code></td><td>2.149</td><td>5.342</td><td>Lider Kategori</td></tr>
+                <tr><td>Ev ve Yaşam</td><td><code>17.603.205,14 TL</code></td><td>1.800</td><td>4.477</td><td>Orta Hacim</td></tr>
+                <tr><td>Kitap</td><td><code>10.932.259,74 TL</code></td><td>1.881</td><td>4.758</td><td>Büyüme Alanı</td></tr>
+                <tr><td><strong>Genel Toplam</strong></td><td><strong><code>99.070.384,59 TL</code></strong></td><td><strong>9.554</strong></td><td><strong>23.879</strong></td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI (7 FONKSİYON DERİN REHBER) -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: 7 Temel DAX Fonksiyonu Detay Rehberi</h2></div>
+          <p>Her bir fonksiyon için <strong>sözdizimi, parametreler, ne işe yaradığı, uygulama senaryosu, beklenen sonuç ve benzer fonksiyonlardan farkı</strong> aşağıda eksiksiz sunulmuştur:</p>
+
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX – Modül 10 Temel Ölçüler Seti (7 Fonksiyon)</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>-- 1. SUM: Sayısal sütunun toplamı
+Toplam Satış =
+SUM( FactSales[LineTotal] )
+-- Beklenen Sonuç (Genel): 99.070.384,59 TL
+
+-- 2. AVERAGE: Sayısal sütunun aritmetik ortalaması (satır düzeyi)
+Ortalama Satır Tutarı =
+AVERAGE( FactSales[LineTotal] )
+-- Beklenen Sonuç (Genel): 10.369,52 TL (99.070.384,59 / 9.554)
+
+-- 3. COUNTROWS: Filtrelenmiş tablodaki satır sayısı
+Toplam Sipariş Satırı =
+COUNTROWS( FactSales )
+-- Beklenen Sonuç (Genel): 9.554
+
+-- 4. DISTINCTCOUNT: Benzersiz değer sayısı (Degenerate Dimension ve Müşteri)
+Toplam Sipariş =
+DISTINCTCOUNT( FactSales[OrderID] )
+-- Beklenen Sonuç (Genel): 3.198
+
+Toplam Müşteri =
+DISTINCTCOUNT( FactSales[CustomerID] )
+-- Beklenen Sonuç (Genel): 500
+
+-- 5. DIVIDE: Sıfıra bölme korumalı güvenli bölme
+Ortalama Sipariş Değeri (AOV) =
+DIVIDE( [Toplam Satış], [Toplam Sipariş], 0 )
+-- Beklenen Sonuç (Genel): 30.978,86 TL (99.070.384,59 / 3.198)
+
+-- 6. IF: İki dallı mantıksal koşul
+Hedef Durumu (20M Eşiği) =
+IF( [Toplam Satış] >= 20000000, "Hedef Üstü", "Hedef Altı" )
+-- Beklenen Sonuç: Spor/Ofis/Elektronik = "Hedef Üstü", Ev ve Yaşam/Kitap = "Hedef Altı"
+
+-- 7. SWITCH: Çok dallı okunabilir koşullu sınıflandırma (iç içe IF yerine!)
+Kategori Ciro Bandı =
+SWITCH(
+    TRUE(),
+    [Toplam Satış] >= 20000000, "Lider Kategori",
+    [Toplam Satış] >= 15000000, "Orta Hacim",
+    "Büyüme Alanı"
+)
+-- Beklenen Sonuç: Spor/Ofis/Elektronik = "Lider Kategori", Ev ve Yaşam = "Orta Hacim", Kitap = "Büyüme Alanı"</code></pre>
+          </div>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Fonksiyon &amp; Sözdizimi</th><th>Parametreler</th><th>Ne İşe Yarar?</th><th>Benzer Fonksiyonlardan Farkı</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>SUM(&lt;column&gt;)</code></td>
+                  <td>Tek bir sayısal sütun</td>
+                  <td>Mevcut Filter Context’teki tüm sayısal değerleri toplar.</td>
+                  <td><strong><code>SUMX</code> farkı:</strong> <code>SUM</code> yalnızca tek bir fiziksel sütunu toplar; <code>Quantity * UnitPrice</code> gibi ifade alamaz (bunun için <code>SUMX</code> gerekir).</td>
+                </tr>
+                <tr>
+                  <td><code>AVERAGE(&lt;column&gt;)</code></td>
+                  <td>Tek bir sayısal sütun</td>
+                  <td>Boş (<code>BLANK</code>) olmayan satırların aritmetik ortalamasını alır.</td>
+                  <td><strong><code>AVERAGEA</code> &amp; <code>AVERAGEX</code> farkı:</strong> <code>AVERAGE</code> metin/mantıksal değeri yoksayar; <code>AVERAGEX</code> ise her satırda/siparişte dinamik ifade ortalaması alır (ör. sipariş bazlı ortalama = <code>30.978,86</code> vs satır bazlı <code>10.369,52</code>!).</td>
+                </tr>
+                <tr>
+                  <td><code>COUNTROWS(&lt;table&gt;)</code></td>
+                  <td>Tablo adı veya tablo ifadesi</td>
+                  <td>Tablodaki toplam satır sayısını (boş hücre içerenler dahil) sayar.</td>
+                  <td><strong><code>COUNT</code> farkı:</strong> <code>COUNT(col)</code> yalnızca belirli bir sütundaki boş olmayan sayıları sayar; <code>COUNTROWS</code> tüm satırları sayar, daha hızlıdır ve niyeti daha net ifade eder.</td>
+                </tr>
+                <tr>
+                  <td><code>DISTINCTCOUNT(&lt;column&gt;)</code></td>
+                  <td>Herhangi bir sütun</td>
+                  <td>Sütundaki benzersiz değer adedini sayar (<code>BLANK</code> varsa +1 sayar!).</td>
+                  <td><strong><code>DISTINCTCOUNTNOBLANK</code> &amp; <code>COUNTROWS</code> farkı:</strong> <code>FactSales</code>’te 9.554 satır varken <code>DISTINCTCOUNT(OrderID)</code> tekrarlayan siparişleri tek sayarak <strong>3.198</strong> döndürür. <code>BLANK</code> hariç saymak için <code>DISTINCTCOUNTNOBLANK</code> kullanılır.</td>
+                </tr>
+                <tr>
+                  <td><code>DIVIDE(&lt;num&gt;, &lt;den&gt;, [&lt;alt&gt;])</code></td>
+                  <td>Pay, Payda, [Payda 0 ise alternatif; varsayılan <code>BLANK()</code>]</td>
+                  <td>Güvenli bölme yapar; payda <code>0</code> veya <code>BLANK</code> ise hata (<code>Infinity</code>/<code>NaN</code>) yerine alternatif değeri döndürür.</td>
+                  <td><strong><code>/</code> operatörü farkı:</strong> <code>/</code> payda 0 olduğunda görselde çirkin <code>Infinity</code> üretir ve performans açısından <code>IF(den=0, ...)</code> yazımından daha hantaldır; DAX’ta her bölmede <code>DIVIDE</code> standarttır.</td>
+                </tr>
+                <tr>
+                  <td><code>IF(&lt;cond&gt;, &lt;true&gt;, [&lt;false&gt;])</code></td>
+                  <td>Mantıksal koşul, Doğruysa sonuç, [Yanlışsa sonuç]</td>
+                  <td>Tek bir koşula göre iki farklı sonuçtan birini döndürür.</td>
+                  <td><strong><code>SWITCH</code> farkı:</strong> 2’den fazla dal varsa iç içe <code>IF(a, 1, IF(b, 2, IF(...)))</code> okunamaz hâle gelir; 3+ koşulda her zaman <code>SWITCH(TRUE(), ...)</code> kullanılır.</td>
+                </tr>
+                <tr>
+                  <td><code>SWITCH(&lt;expr&gt;, &lt;v1&gt;, &lt;r1&gt;, ..., [&lt;else&gt;])</code></td>
+                  <td>İfade (genellikle <code>TRUE()</code> veya sütun), değer-sonuç çiftleri, [varsayılan]</td>
+                  <td>Birden fazla koşulu veya eşleşmeyi temiz ve düz bir listede değerlendirir (ilk eşleşmede durur).</td>
+                  <td><strong><code>IF</code> farkı:</strong> Eşitlik testinde <code>SWITCH([Kanal], "Web", ..., "Mobil", ...)</code>, aralık testinde <code>SWITCH(TRUE(), [Satış]>=20M, ..., ...)</code> kullanılır; çok daha okunabilir ve bakımı kolaydır.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması: Satır Ortalaması vs. Sipariş Ortalaması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Yanlış Metrik Seçimi</h4>
+              <p>Yönetim <em>“Ortalama Sipariş Değeri nedir?”</em> diye sorduğunda <code>AVERAGE(FactSales[LineTotal])</code> yazarsanız sonuç <strong><code>10.369,52 TL</code></strong> çıkar! Bu sipariş değil, tek ürün satırının ortalamasıdır (3 kat düşük raporlanır!).</p>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Doğru Explicit Measure</h4>
+              <p><code>DIVIDE([Toplam Satış], [Toplam Sipariş], 0)</code> ile <code>99.070.384,59 / 3.198</code> hesaplanır → Gerçek Ortalama Sipariş Değeri: <strong><code>30.978,86 TL</code></strong>!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Bölme İşleminde <code>DIVIDE</code> Yerine <code>/</code> Kullanmak:</strong> Yeni veya filtrelenmiş boş bir dönemde payda 0 olunca kartlarda <code>Infinity</code> veya <code>NaN</code> görünür.</li>
+            <li><strong>Ölçü Referansının Başına Tablo Adı Yazmak:</strong> En iyi uygulama kuralı: <strong>Sütunlarda daima tablo adı yazın</strong> (<code>FactSales[LineTotal]</code>), <strong>Ölçülerde asla tablo adı yazmayın</strong> (<code>[Toplam Satış]</code>). Böylece koda bakan herkes hangisinin sütun, hangisinin ölçü olduğunu 1 saniyede anlar!</li>
+            <li><strong><code>COUNTROWS(FactSales)</code> ile Sipariş Sayısı Saymaya Çalışmak:</strong> <code>FactSales</code>’te 9.554 satır vardır ama gerçek sipariş sayısı <code>3.198</code>’dir (<code>DISTINCTCOUNT(FactSales[OrderID])</code>).</li>
+            <li><strong><code>IF</code> / <code>SWITCH</code> Dallarında Farklı Veri Tipleri Döndürmek:</strong> Bir dalda sayı (<code>0</code>), diğer dalda metin (<code>"Yok"</code>) döndürmek tüm ölçüyü <em>Variant/Text</em> tipine zorlar ve sayısal grafiklerde kullanılmasını engeller!</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong><code>Infinity</code> / <code>NaN</code> Tespiti:</strong> Slicer ile satış olmayan bir tarih aralığı seçtiğinizde kartta <code>Infinity</code> çıkıyorsa <code>/</code> yerine <code>DIVIDE(pay, payda, 0)</code> (veya 3. parametreyi boş bırakarak <code>BLANK()</code>) kullanın.</li>
+            <li><strong>DAX Query View ile Toplu Test:</strong> Sol menüden <strong>DAX query view</strong>’a geçip şu tek sorguyla tüm temel ölçülerinizi anında doğrulayabilirsiniz:</li>
+          </ul>
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX Query View – Temel Ölçü Doğrulama Sorgusu</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>EVALUATE
+ROW(
+    "Toplam Satış", [Toplam Satış],
+    "Toplam Sipariş", [Toplam Sipariş],
+    "Toplam Müşteri", [Toplam Müşteri],
+    "Toplam Satır", [Toplam Sipariş Satırı],
+    "AOV", [Ortalama Sipariş Değeri (AOV)]
+)</code></pre>
+          </div>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 10.1 – Sipariş Başına Ortalama Ürün Adedi ve Segment Etiketi</span>
+            <p><code>_Measures</code> tablosunda aşağıdaki 3 ölçüyü yazın ve genel toplam değerlerini doğrulayın:</p>
+            <ol>
+              <li><code>Toplam Satış Adedi</code>: <code>FactSales[Quantity]</code> toplamı.</li>
+              <li><code>Sipariş Başına Ortalama Adet</code>: <code>DIVIDE</code> kullanarak <code>[Toplam Satış Adedi]</code> / <code>[Toplam Sipariş]</code>.</li>
+              <li><code>Sipariş Başına Ortalama Satır</code>: <code>DIVIDE</code> kullanarak <code>[Toplam Sipariş Satırı]</code> / <code>[Toplam Sipariş]</code>.</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (DAX Kodları ve Doğrulanmış Sonuçlar)</summary>
+            <div class="accordion-body">
+              <div class="code-block" data-lang="DAX">
+                <div class="code-header"><span>DAX – Görev 10.1 Çözümü</span><button class="copy-btn" type="button">Kopyala</button></div>
+                <pre><code>Toplam Satış Adedi =
+SUM( FactSales[Quantity] )
+-- Beklenen Sonuç: 23.879
+
+Sipariş Başına Ortalama Adet =
+DIVIDE( [Toplam Satış Adedi], [Toplam Sipariş], 0 )
+-- Beklenen Sonuç: 7,47 adet (23.879 / 3.198)
+
+Sipariş Başına Ortalama Satır =
+DIVIDE( [Toplam Sipariş Satırı], [Toplam Sipariş], 0 )
+-- Beklenen Sonuç: 2,99 satır (9.554 / 3.198)</code></pre>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Calculated Column yenileme anında satır satır hesaplanıp RAM'de saklanır; Measure ise bellek harcamadan görseldeki aktif filtre bağlamına göre sorgu anında dinamik hesaplanır.">
+            <div class="quiz-q">1. Calculated Column ile Measure arasındaki en temel çalışma farkı nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Measure yalnızca metin verileriyle çalışır</button>
+              <button class="quiz-opt" type="button">B) Calculated Column yenileme anında satır bazlı hesaplanıp bellekte tutulur; Measure sorgu anında aktif Filter Context’e göre dinamik hesaplanır</button>
+              <button class="quiz-opt" type="button">C) Calculated Column sadece _Measures tablosunda yazılır</button>
+              <button class="quiz-opt" type="button">D) Aralarında hiçbir fark yoktur</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="FactSales granülaritesi sipariş satırı olduğu için COUNTROWS 9.554 döner; gerçek benzersiz sipariş adedi (3.198) için DISTINCTCOUNT(FactSales[OrderID]) kullanılmalıdır.">
+            <div class="quiz-q">2. <code>FactSales</code> tablosundan gerçek sipariş sayısını (<code>3.198</code>) hesaplamak için hangi formül doğrudur?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) <code>COUNTROWS(FactSales)</code></button>
+              <button class="quiz-opt" type="button">B) <code>SUM(FactSales[OrderID])</code></button>
+              <button class="quiz-opt" type="button">C) <code>DISTINCTCOUNT(FactSales[OrderID])</code></button>
+              <button class="quiz-opt" type="button">D) <code>AVERAGE(FactSales[Quantity])</code></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="DIVIDE payda 0 veya BLANK olduğunda Infinity/NaN hatası üretmez, güvenli biçimde alternatif sonucu (varsayılan BLANK) döndürür.">
+            <div class="quiz-q">3. DAX ölçülerinde <code>/</code> operatörü yerine <code>DIVIDE()</code> kullanılmasının temel nedeni nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Sıfıra bölme durumunda hata/Infinity yerine güvenli bir alternatif değer (0 veya BLANK) döndürmesi</button>
+              <button class="quiz-opt" type="button">B) Sadece tam sayıları bölebilmesi</button>
+              <button class="quiz-opt" type="button">C) Tablo ilişkisini otomatik kurması</button>
+              <button class="quiz-opt" type="button">D) Sonucu otomatik yüzdeye çevirmesi</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Temel toplama, sayma ve koşullu DAX ölçülerine hâkim oldunuz. <strong>Modül 11</strong>’de DAX’ın gerçek süper gücüne giriyoruz: <strong>Row Context, Filter Context, Context Transition</strong>, iteratörler (<code>SUMX</code>, <code>AVERAGEX</code>, <code>RELATED</code>, <code>RELATEDTABLE</code>) ve <strong><code>CALCULATE</code></strong> ailesi (<code>FILTER</code>, <code>ALL</code>, <code>ALLEXCEPT</code>, <code>REMOVEFILTERS</code>, <code>SELECTEDVALUE</code>, <code>USERELATIONSHIP</code>)!</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/dax/dax-overview" target="_blank" rel="noopener noreferrer">Microsoft Learn – DAX overview</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/divide-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – DIVIDE function (DAX)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/distinctcount-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – DISTINCTCOUNT function (DAX)</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/dax/switch-function-dax" target="_blank" rel="noopener noreferrer">Microsoft Learn – SWITCH function (DAX)</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-09-fact-ve-dimension-tablolari.html">← Modül 9: Fact ve Dimension Tabloları</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-11-dax-ileri-seviye-ve-context.html">Modül 10’u Tamamla ve Modül 11’e Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 3: Veri Temizleme ve Veri Kalitesi | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="3">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 1 • Temeller &amp; Power Query</span>
+            <span class="badge badge-info">Modül 03 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 55 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 2</span>
+          </div>
+          <h1>Modül 3: Veri Temizleme ve Veri Kalitesi</h1>
+          <p class="hero-lead">Ham dosyalardaki eksik değerleri, boşluklu metinleri, mükerrer kayıtları, tutarsız kategori adlarını, karışık tarih formatlarını ve hatalı sayısal hücreleri veri kaybına yol açmadan iş kurallarıyla temizlemeyi öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Column Quality</strong>, <strong>Column Distribution</strong> ve <strong>Column Profile</strong> araçlarıyla ham veri setindeki kalite sorunlarını sistematik olarak tarayabileceksiniz.</li>
+            <li>Power Query’de <strong><code>null</code></strong>, <strong>boş metin (<code>""</code>)</strong> ve <strong>yalnızca boşluk (<code>" "</code>)</strong> arasındaki kritik farkı açıklayıp doğru sırayla temizleyebileceksiniz.</li>
+            <li><strong>Trim</strong>, <strong>Clean</strong>, büyük/küçük harf standartlaştırma ve <strong>Replace Values</strong> işlemlerini uygulayabileceksiniz.</li>
+            <li><strong>Remove Duplicates</strong> işleminin tek kolon vs. çoklu kolon etkisini ve büyük/küçük harf duyarlılığını yönetebileceksiniz.</li>
+            <li>Hangi hatanın <strong>onarılacağına</strong> (<code>P013</code> fiyatı, <code>OD000026</code> miktarı, <code>OD000036</code> indirimi), hangisinin <strong>dışlanıp karantinaya alınacağına</strong> (<code>O00046</code> geçersiz tarih) iş kurallarıyla karar verebileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p>Veri analitiğinde evrensel kural şudur: <strong>“Çöp girer, çöp çıkar” (Garbage In, Garbage Out).</strong> En karmaşık DAX formülü ve en şık dashboard bile, arkasındaki tabloda tek bir mükerrer müşteri satırı veya metin karışmış bir fiyat hücresi varsa yöneticilere yanlış karar aldırır.</p>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Power Query’de <code>null</code> vs. <code>""</code> (Boş Metin) vs. <code>" "</code> (Boşluk)</summary>
+            <div class="accordion-body">
+              <p>CSV dosyaları metin tabanlı olduğu için boş bir hücre Power Query’ye ilk okunduğunda <code>null</code> olarak değil, <strong>sıfır uzunluklu metin (<code>""</code>)</strong> olarak gelir. Daha da sinsi olanı, <code>order_details.csv</code> 47. satırdaki <code>OD000046</code> kaydında bulunan <strong>tek boşluk karakteridir (<code>" "</code>)</strong>:</p>
+              <ul>
+                <li><code>null</code>: Değerin hiç olmadığını gösterir; <em>Column Quality</em> bunu <strong>Empty</strong> sayar ve sayısal dönüşümde hata vermez.</li>
+                <li><code>""</code> (Empty String): Boş metindir; <em>Column Quality</em> bunu Empty gösterse de bazı M ifadelerinde <code>null</code> ile aynı davranmaz.</li>
+                <li><code>" "</code> (Whitespace): İçinde 1 adet boşluk karakteri vardır! Power Query bunu <strong>Valid (Geçerli)</strong> bir metin sanır; sayıya çevirmeye kalktığınızda <strong><code>Error</code></strong> fırlatır! Önce <strong>Trim</strong> uygulanmazsa gizli saatli bomba gibi patlar.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Column Quality, Column Distribution ve Column Profile</summary>
+            <div class="accordion-body">
+              <p>Power Query’de <code>View (Görünüm)</code> sekmesindeki 3 veri profilleme aracı:</p>
+              <ul>
+                <li><strong>Column Quality:</strong> Her sütunun altında <em>Valid (%)</em>, <em>Error (%)</em> ve <em>Empty (%)</em> oranlarını gösterir.</li>
+                <li><strong>Column Distribution:</strong> Sütundaki <strong>Distinct</strong> (benzersiz toplam çeşit) ve <strong>Unique</strong> (yalnızca 1 kez geçen değer) sayısını gösterir. Bir birincil anahtarda <code>Distinct == Unique == Satır Sayısı</code> olmalıdır! Örneğin <code>customers[CustomerID]</code>’de 501 satır, <code>500 Distinct</code>, <code>499 Unique</code> görüyorsanız tam <strong>1 anahtarın (<code>C0006</code>) tekrar ettiğini</strong> anında anlarsınız!</li>
+                <li><strong>Column Profile:</strong> Seçili sütunun değer dağılım grafiğini, en kısa/uzun metni, min/max ve boşluk/hata özetini alt panelde gösterir.</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Otomatik “Remove Errors” Yerine Kontrollü Temizlik Gereklidir?</h2></div>
+          <p>Yeni başlayanların yaptığı en pahalı hata, kırmızı <code>Error</code> gördüğü sütunda sağ tıklayıp <strong>Remove Errors</strong> demektir. Gelin bizim proje verimizde bunun nasıl bir felakete yol açacağını görelim:</p>
+
+          <div class="callout callout-danger">
+            <span class="callout-title">Gerçek Vaka: <code>P013 - Kalem Seti</code> Felaketi!</span>
+            <code>products.csv</code> 14. satırda <code>P013</code> ürününün <code>UnitPrice</code> değeri <code>hatalı_fiyat</code> metnidir. Eğer <code>UnitPrice</code> sütununu Decimal’e çevirip <strong>Remove Errors</strong> derseniz <code>P013</code> ürünü silinir. Oysa <code>order_details.csv</code> incelendiğinde <code>P013</code>’ün <strong>413 işlemde toplam 7.928.096,85 TL ciro üreten şirketin #1 en çok satan ürünü</strong> olduğu ve 413 işlemin tamamında birim fiyatının <strong><code>8139.73</code></strong> olduğu görülür! Tek bir yanlış tıklama, şirketin en büyük ürününü rapordan silerdi!
+          </div>
+
+          <h3>Temizlik Stratejileri Karşılaştırması</h3>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Durum</th><th>Hatalı Yaklaşım</th><th>Doğru Mühendislik Yaklaşımı</th><th>Proje Örneği</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Diğer tablodan doğrulanabilen tip hatası</td>
+                  <td>Satırı silmek (<code>Remove Errors</code>)</td>
+                  <td>Çapraz tablodan doğrulayıp <strong>Replace Values</strong> ile onarmak</td>
+                  <td><code>P013: 'hatalı_fiyat' → 8139.73</code>; <code>OD000026: 'iki' → 2</code></td>
+                </tr>
+                <tr>
+                  <td>Aritmetik ilişkiden türetilebilen eksik değer</td>
+                  <td>Körlemesine <code>0</code> yazıp toplamı bozmak</td>
+                  <td>Diğer sütunlarla çapraz doğrulayıp hesaplamak</td>
+                  <td><code>OD000036</code> boş <code>DiscountRate</code> → <code>LineTotal</code>’dan <code>0.10</code> türetilir (0 yazılırsa ciro ₺2.172,98 şişer!)</td>
+                </tr>
+                <tr>
+                  <td>Gruplama sütununda eksik değer</td>
+                  <td>Müşteriyi/siparişi silmek</td>
+                  <td><code>"Bilinmiyor"</code> kategorisi atayıp satışı korumak</td>
+                  <td><code>C0021</code> boş <code>City</code> → <code>"Bilinmiyor"</code>; <code>O00018</code> boş <code>OrderStatus</code> → <code>"Bilinmiyor"</code></td>
+                </tr>
+                <tr>
+                  <td>İsteğe bağlı iletişim alanı eksikliği</td>
+                  <td>Sahte e-posta yazmak veya satırı silmek</td>
+                  <td><code>null</code> bırakmak</td>
+                  <td><code>C0041</code> boş <code>Email</code> → <code>null</code></td>
+                </tr>
+                <tr>
+                  <td>Onarılamaz / imkânsız veri</td>
+                  <td>Rastgele tarih uydurmak</td>
+                  <td>Karantinaya ayırıp (filtreleyip) kaynak ekibe bildirmek</td>
+                  <td><code>O00046</code> → <code>OrderDate = '31/31/2024'</code> (31. ay yoktur!)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek</h2></div>
+          <p>Haftalık satış toplantısında Kategori Müdürü sorar: <em>“Neden grafikte iki ayrı Elektronik çubuğu var? Biri 22,9 milyon, diğeri neden ayrı görünüyor?”</em> İncelediğinizde <code>P003 - Klavye</code> satırında kategorinin <code>' elektronik '</code> (başında/sonunda boşluk ve küçük harf) girildiğini görürsünüz. Benzer şekilde <code>customers.csv</code>’de <code>C0006</code> satırı iki kez geldiği için <em>Model view</em> aşamasında <code>1:*</code> ilişki kurulamayacak, <code>OD000101</code> mükerrer satırı ise <code>O00036</code> siparişinin tutarını ₺13.785,12 şişirecektir. Modül 3’te bu sorunların tümünü kökünden çözüyoruz.</p>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <p>Power Query Editor içinde önce <code>View</code> sekmesinden <strong>Column quality</strong>, <strong>Column distribution</strong> ve <strong>Column profile</strong> kutucuklarını işaretleyin ve sol alt durum çubuğundan <strong>Column profiling based on entire data set</strong> seçin. Şimdi tabloları sırayla temizleyelim:</p>
+
+          <h3>A) <code>products</code> Sorgusunun Temizlenmesi (26 → 26 satır)</h3>
+          <ol class="steps-list">
+            <li><strong>Metin Boşluklarını Temizleyin:</strong> <code>ProductName</code> ve <code>Category</code> sütunlarını seçin (Ctrl ile) → <code>Transform &gt; Format &gt; Trim (Biçim &gt; Kırp)</code>. Böylece <code>'  Lamba '</code> → <code>'Lamba'</code> ve <code>' elektronik '</code> → <code>'elektronik'</code> olur.</li>
+            <li><strong>Kategori Büyük/Küçük Harf Standardı:</strong> <code>Category</code> sütununda <code>Transform &gt; Replace Values</code> ile <code>elektronik</code> değerini <code>Elektronik</code> yapın (<em>Not:</em> <em>Capitalize Each Word</em> seçerseniz <code>Ev ve Yaşam</code> ifadesi <code>Ev Ve Yaşam</code> olur; Türkçe bağlaçları korumak için hedefli <em>Replace Values</em> daha temizdir!).</li>
+            <li><strong><code>P013</code> Fiyat Onarımı:</strong> <code>UnitPrice</code> sütununa sağ tıklayın → <strong>Replace Values</strong> → Value To Find: <code>hatalı_fiyat</code>, Replace With: <code>8139.73</code>.</li>
+            <li><strong>Güvenli Tip Dönüşümü:</strong> <code>UnitPrice</code> ve <code>UnitCost</code> sütunlarına <strong>Using Locale → Decimal Number (veya Fixed Decimal) • English (United States)</strong> uygulayın.</li>
+          </ol>
+
+          <h3>B) <code>customers</code> Sorgusunun Temizlenmesi (501 → 500 satır)</h3>
+          <ol class="steps-list">
+            <li><strong>Mükerrer Kayıt Kaldırma:</strong> <code>CustomerID</code> sütununa sağ tıklayın → <strong>Remove Duplicates (Yinelenenleri Kaldır)</strong>. Satır sayısı <code>501 → 500</code>, <code>Distinct = 500</code>, <code>Unique = 500</code> olur (<code>C0006</code> tekilleşir).</li>
+            <li><strong>Ad ve Segment Temizliği:</strong> <code>CustomerName</code> için <code>Transform &gt; Format &gt; Trim</code>, ardından <code>Replace Values</code> ile <code>DENIZ KAYA</code> → <code>Deniz Kaya</code>. <code>Segment</code> için <code>Replace Values</code> ile <code>kobi</code> → <code>KOBİ</code> (<em>Match entire cell contents</em> kutucuğunu işaretleyin ki başka kelimelerin içini bozmasın!).</li>
+            <li><strong>Eksik <code>City</code> ve <code>Email</code> Yönetimi:</strong> <code>City</code> sütununda <code>Replace Values</code> ile boş (<code>""</code>) değeri <code>Bilinmiyor</code> yapın. <code>Email</code> sütununda boş (<code>""</code>) değeri <code>null</code> ile değiştirin (isteğe bağlı alan).</li>
+            <li><strong>Tarih Tipi:</strong> <code>JoinDate</code> sütununu <strong>Date</strong> tipine çevirin (tüm 500 kayıt <code>YYYY-MM-DD</code> standardındadır).</li>
+          </ol>
+
+          <h3>C) <code>orders</code> Sorgusunun Temizlenmesi (3.200 → 3.199 tarih/metin temiz; <code>C9999</code> Modül 5’te Anti Join ile ayrılacak)</h3>
+          <ol class="steps-list">
+            <li><strong><code>SalesChannel</code> Standardizasyonu:</strong> <code>Trim</code> uygulayın, ardından <code>Replace Values</code> ile <code>web</code> → <code>Web</code> (Match entire cell contents).</li>
+            <li><strong>Eksik <code>OrderStatus</code> Onarımı:</strong> <code>OrderStatus</code> sütununda boş (<code>""</code>) değeri <code>Bilinmiyor</code> yapın (<code>O00018</code> kaydı korunur).</li>
+            <li><strong>Karışık ve Geçersiz Tarihleri Yönetme (<code>O00004</code> ve <code>O00046</code>):</strong>
+              <ul>
+                <li><code>O00004</code> içindeki <code>15/02/2024</code> değerini <code>Replace Values</code> (veya çoklu format ayrıştırıcı M ifadesi) ile <code>2024-02-15</code> formatına çevirin.</li>
+                <li><code>OrderDate</code> sütununu <code>Date</code> tipine çevirin. <code>O00046</code> (<code>31/31/2024</code>) satırı kırmızı <code>Error</code> verecektir.</li>
+                <li>Karantina kuralı gereği <code>O00046</code> kaydını logladıktan sonra <code>Home &gt; Remove Rows &gt; Remove Errors</code> ile yalnızca bu onarılamaz 1 satırı çıkarın (kalan: <code>3.199</code> satır; Modül 5’te <code>C9999</code> yetim müşteri kontrolüyle <code>3.198</code> temiz siparişe ulaşacağız).</li>
+              </ul>
+            </li>
+          </ol>
+
+          <h3>D) <code>order_details</code> Sorgusunun Temizlenmesi (9.563 → 9.562 satır; yetim <code>P999</code> ve karantina siparişleri Modül 5’te)</h3>
+          <ol class="steps-list">
+            <li><strong>Mükerrer Sipariş Satırını Kaldırın:</strong> <code>OrderDetailID</code> sütununa sağ tıklayın → <strong>Remove Duplicates</strong> (<code>OD000101</code> kopyası silinir: <code>9.563 → 9.562</code>).</li>
+            <li><strong>Metin Miktarını Onarın (<code>OD000026</code>):</strong> <code>Quantity</code> sütununda <code>Replace Values</code>: <code>iki</code> → <code>2</code>, ardından <code>Whole Number</code> tipine çevirin.</li>
+            <li><strong>Boşluklu <code>LineTotal</code> (<code>OD000046</code>) ve Eksik <code>DiscountRate</code> (<code>OD000036</code>):</strong>
+              <ul>
+                <li><code>UnitPrice</code>, <code>DiscountRate</code> ve <code>LineTotal</code> sütunlarına önce <code>Trim</code> uygulayın, ardından boş (<code>""</code>) değerleri <code>null</code> ile değiştirin.</li>
+                <li>Üç sütunu <strong>Using Locale → Decimal Number • English (United States)</strong> yapın.</li>
+                <li>Eksik <code>DiscountRate</code> için (<code>OD000036</code>: <code>4 × 5432.46 = 21729.84</code>, <code>LineTotal = 19556.86</code> → indirim <code>0.10</code>) ve boş <code>LineTotal</code> için (<code>OD000046</code>: <code>3 × 6895.40 × 0.80 = 16548.96</code>) aşağıdaki M adımını uygulayın.</li>
+              </ul>
+            </li>
+            <li><strong>Savunmacı Sayısal Kural Kontrolü:</strong> Gerçek projelerde <code>Quantity &lt;= 0</code> veya <code>DiscountRate &lt; 0 or DiscountRate &gt; 1</code> satırları olup olmadığını sütun filtresinden / Column Profile Min-Max değerlerinden mutlaka doğrulayın (bizim verimizde Min Quantity = 1, Max = 4; Min Discount = 0, Max = 0.20).</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: 18 Kasıtlı Sorundan Seçilmiş Kritik Satırlar</h2></div>
+          <p>Tam envanter için <a href="../data/DATA_QUALITY_ISSUES.md"><code>data/DATA_QUALITY_ISSUES.md</code></a> dosyasını inceleyebilirsiniz. Bu modülde doğrudan temizlenen başlıca satırlar:</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Tablo</th><th>Kayıt</th><th>Kolon</th><th>Ham Değer</th><th>Temiz Değer</th><th>Yöntem</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>products</code></td><td><code>P003</code></td><td><code>Category</code></td><td class="cell-error"><code>' elektronik '</code></td><td class="cell-fixed"><code>Elektronik</code></td><td>Trim + Replace</td></tr>
+                <tr><td><code>products</code></td><td><code>P013</code></td><td><code>UnitPrice</code></td><td class="cell-error"><code>hatalı_fiyat</code></td><td class="cell-fixed"><code>8139.73</code></td><td>Çapraz doğrulama + Replace</td></tr>
+                <tr><td><code>customers</code></td><td><code>C0006</code></td><td>Tüm satır</td><td class="cell-error">2. kopya (L502)</td><td class="cell-fixed">Kaldırıldı</td><td>Remove Duplicates</td></tr>
+                <tr><td><code>customers</code></td><td><code>C0011</code></td><td><code>CustomerName</code></td><td class="cell-error"><code>'  DENIZ KAYA '</code></td><td class="cell-fixed"><code>Deniz Kaya</code></td><td>Trim + Replace</td></tr>
+                <tr><td><code>customers</code></td><td><code>C0021</code></td><td><code>City</code></td><td class="cell-error"><code>''</code></td><td class="cell-fixed"><code>Bilinmiyor</code></td><td>Replace empty</td></tr>
+                <tr><td><code>customers</code></td><td><code>C0031</code></td><td><code>Segment</code></td><td class="cell-error"><code>kobi</code></td><td class="cell-fixed"><code>KOBİ</code></td><td>Replace (exact match)</td></tr>
+                <tr><td><code>orders</code></td><td><code>O00004</code></td><td><code>OrderDate</code></td><td class="cell-error"><code>15/02/2024</code></td><td class="cell-fixed"><code>2024-02-15</code></td><td>Tarih ayrıştırma</td></tr>
+                <tr><td><code>orders</code></td><td><code>O00046</code></td><td><code>OrderDate</code></td><td class="cell-error"><code>31/31/2024</code></td><td class="cell-warn">Karantina (çıkarıldı)</td><td>Remove Errors + Log</td></tr>
+                <tr><td><code>order_details</code></td><td><code>OD000026</code></td><td><code>Quantity</code></td><td class="cell-error"><code>iki</code></td><td class="cell-fixed"><code>2</code></td><td>Replace + Whole Number</td></tr>
+                <tr><td><code>order_details</code></td><td><code>OD000036</code></td><td><code>DiscountRate</code></td><td class="cell-error"><code>''</code></td><td class="cell-fixed"><code>0.10</code></td><td>Aritmetik türetme</td></tr>
+                <tr><td><code>order_details</code></td><td><code>OD000046</code></td><td><code>LineTotal</code></td><td class="cell-error"><code>' '</code></td><td class="cell-fixed"><code>16548.96</code></td><td>Trim + yeniden hesap</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: M Dili ile Sağlam Temizlik</h2></div>
+          <p><code>orders.csv</code> içindeki karışık tarih formatlarını (<code>YYYY-MM-DD</code> ve <code>DD/MM/YYYY</code>) tek seferde güvenli ayrıştıran ve <code>order_details.csv</code> içindeki boş indirim/tutarı matematiksel olarak onaran M kodları:</p>
+
+          <div class="code-block" data-lang="Power Query M">
+            <div class="code-header"><span>Power Query M – Çoklu Tarih Formatı Ayrıştırma (orders)</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>// Hem "2024-08-15" (ISO) hem "15/02/2024" (tr-TR) formatlarını güvenle Date tipine çevirir.
+// "31/31/2024" gibi imkânsız tarihleri null döndürür (böylece karantinaya ayırmak kolaylaşır).
+ParsedOrderDate = Table.TransformColumns(
+    CleanedTextStep,
+    {{
+        "OrderDate",
+        each
+            let
+                txt = Text.Trim(_),
+                isoTry = try Date.FromText(txt, [Format="yyyy-MM-dd", Culture="en-US"]),
+                // DİKKAT: tr-TR kültüründe "/" karakteri kültür ayırıcısı (".") olarak yorumlanır!
+                // Gerçek "/" karakterini eşleştirmek için tek tırnakla ('/') kaçışlanır (veya en-GB kullanılır).
+                trSlashTry = try Date.FromText(txt, [Format="dd'/'MM'/'yyyy", Culture="tr-TR"]),
+                trDotTry   = try Date.FromText(txt, [Format="dd.MM.yyyy", Culture="tr-TR"])
+            in
+                if not isoTry[HasError] then isoTry[Value]
+                else if not trSlashTry[HasError] then trSlashTry[Value]
+                else if not trDotTry[HasError] then trDotTry[Value]
+                else null,
+        type date
+    }}
+),
+// Geçersiz tarihli (null) satırları (O00046) filtrele
+ValidOrderDates = Table.SelectRows(ParsedOrderDate, each [OrderDate] <> null)</code></pre>
+          </div>
+
+          <div class="code-block" data-lang="Power Query M">
+            <div class="code-header"><span>Power Query M – order_details Eksik İndirim ve LineTotal Onarımı</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>// 1. Önce Trim ve "" -> null temizliği, ardından en-US ile sayısal dönüşüm yapıldığını varsayar.
+// 2. DiscountRate null ise LineTotal ve Brüt Tutar'dan gerçek indirimi türet:
+FixedDiscount = Table.ReplaceValue(
+    TypedOrderDetails,
+    null,
+    each Number.Round(1 - ([LineTotal] / ([Quantity] * [UnitPrice])), 2, RoundingMode.AwayFromZero),
+    Replacer.ReplaceValue,
+    {"DiscountRate"}
+),
+// 3. LineTotal null ise (OD000046) formülden hesapla (Banker yuvarlaması yerine ticari AwayFromZero):
+FixedLineTotal = Table.ReplaceValue(
+    FixedDiscount,
+    null,
+    each Number.Round([Quantity] * [UnitPrice] * (1 - [DiscountRate]), 2, RoundingMode.AwayFromZero),
+    Replacer.ReplaceValue,
+    {"LineTotal"}
+)</code></pre>
+          </div>
+          <p><strong>Teknik Not:</strong> <code>Table.Distinct(Source, {"CustomerID"})</code> işlemi M dilinde <strong>büyük/küçük harfe duyarlıdır</strong> (case-sensitive). Eğer bir tabloda <code>c0006</code> ve <code>C0006</code> olsaydı <code>Table.Distinct</code> bunları farklı sayardı! Bu nedenle <em>Remove Duplicates</em> adımından önce anahtar sütunlara her zaman <code>Text.Trim</code> ve <code>Text.Upper</code> uygulamak altın standarttır.</p>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Temizlik Öncesi (Ham Verinin Model Etkisi)</h4>
+              <ul>
+                <li><code>products[Category]</code>: <strong>6 kategori</strong> görünür (<code>Elektronik</code> ve <code>' elektronik '</code> ayrı!).</li>
+                <li><code>customers[CustomerID]</code>: 501 satır / 500 distinct → <strong>1:* ilişki kurulamaz!</strong></li>
+                <li><code>customers[Segment]</code>: 4 segment (<code>KOBİ</code> ve <code>kobi</code> ayrı).</li>
+                <li><code>orders[OrderDate]</code>: <code>31/31/2024</code> ve <code>15/02/2024</code> yüzünden tarih dönüşümü kırılır.</li>
+                <li><code>order_details</code>: <code>Quantity</code> ve <code>LineTotal</code> metin kalır, toplama yapılamaz.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Temizlik Sonrası (Doğrulanmış Yapı)</h4>
+              <ul>
+                <li><code>products[Category]</code>: Tam <strong>5 temiz kategori</strong>, %100 geçerli sayısal fiyat/maliyet.</li>
+                <li><code>customers[CustomerID]</code>: <strong>500 satır, 500 Distinct, 500 Unique</strong> → %100 benzersiz PK!</li>
+                <li><code>customers[Segment]</code>: Tam <strong>3 segment</strong> (Bireysel, Kurumsal, KOBİ).</li>
+                <li><code>orders[OrderDate]</code>: %100 geçerli <code>Date</code> tipi (<code>2024-01-01</code> – <code>2025-12-16</code>).</li>
+                <li><code>order_details</code>: %100 sayısal <code>Quantity</code>, <code>UnitPrice</code>, <code>DiscountRate</code>, <code>LineTotal</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong><code>Replace Values</code> Kullanırken “Match entire cell contents” İşaretlememek:</strong> <code>web</code> değerini <code>Web</code> yaparken bu kutucuğu işaretlemezseniz, içinde <code>web</code> geçen başka kelimeler de (ör. <code>webmaster@example.com</code>) bozulur.</li>
+            <li><strong><code>Trim</code> Yapmadan <code>Remove Duplicates</code> Çalıştırmak:</strong> <code>"C0006"</code> ve <code>"C0006 "</code> Power Query için farklı metinlerdir; boşluk temizlenmeden yapılan tekilleştirme başarısız olur.</li>
+            <li><strong><code>Remove Duplicates</code> Sıralama Tuzağı:</strong> Kısmi mükerrer satırlarda (aynı ID, farklı güncelleme tarihi) Power Query varsayılan olarak <em>ilk gördüğü satırı</em> tutar. Eğer en güncel kaydı tutmak istiyorsanız önce tarihe göre azalan sıralayıp <code>Table.Buffer</code> ile kilitlemeden <code>Table.Distinct</code> uygularsanız beklediğiniz satır korunmayabilir!</li>
+            <li><strong>Eksik Sayıyı Düşünmeden 0 Yapmak:</strong> <code>OD000036</code>’da boş <code>DiscountRate</code> doğrudan 0 yapılıp <code>LineTotal</code> yeniden hesaplansaydı, müşteriye verilen %10 indirim yok sayılmış ve gelir ₺2.172,98 fazla raporlanmış olurdu.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Görünmeyen Boşluk Tespiti:</strong> <em>Column Profile</em> panelinde <code>Elektronik</code> satırının iki kez listelendiğini görürseniz birinde baştan/sondan boşluk vardır → <code>Transform &gt; Format &gt; Trim</code> ve <code>Clean</code> (yazdırılamayan kontrol karakterleri için) uygulayın.</li>
+            <li><strong>Mükerrer Satırları Görme (Silmeden Önce):</strong> <code>Home &gt; Keep Rows &gt; Keep Duplicates</code> adımını geçici olarak ekleyip hangi kayıtların tekrarlandığını inceleyin, ardından bu denetim adımını silip <code>Remove Duplicates</code> uygulayın.</li>
+            <li><strong>Hatalı Satırları İnceleme:</strong> <code>Home &gt; Keep Rows &gt; Keep Errors</code> ile hangi satırların <code>Error</code> verdiğini (ör. <code>P013</code>, <code>O00046</code>) görüp kök nedenini analiz edin; asla körlemesine silmeyin.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 3.1 – <code>order_details</code> Aritmetik Doğrulama Testi</span>
+            <p><code>order_details</code> tablosunu yukarıdaki adımlarla temizledikten sonra (<code>OD000101</code> tekilleştirildi, <code>OD000026</code> = 2, <code>OD000036</code> indirimi = 0.10, <code>OD000046</code> LineTotal = 16548.96):</p>
+            <ol>
+              <li>Geçici bir kontrol sütunu ekleyin: <code>Number.Abs([LineTotal] - Number.Round([Quantity] * [UnitPrice] * (1 - [DiscountRate]), 2, RoundingMode.AwayFromZero))</code>.</li>
+              <li>Bu sütunda <code>&gt; 0.01</code> olan kaç satır kaldığını <em>Column Profile</em> ile kontrol edin.</li>
+              <li>Ayrıca <code>orders</code> tablosunda <code>OrderStatus</code> dağılımının tam değerlerini not edin.</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (Beklenen Doğrulama Sonuçları)</summary>
+            <div class="accordion-body">
+              <ol>
+                <li>Fark sütununun <strong>Minimum = 0</strong> ve <strong>Maximum = 0</strong> (<code>RoundingMode.AwayFromZero</code> ile tam 0; varsayılan Banker yuvarlamasıyla en fazla 0,01 kuruş yuvarlama farkı, 0,01 üstü <strong>0 satır</strong>) olduğunu görmelisiniz. Bu, <code>OD000026</code>, <code>OD000036</code> ve <code>OD000046</code> onarımlarının matematiksel olarak %100 doğru olduğunu kanıtlar. Kontrol bitince geçici sütunu silin.</li>
+                <li><code>orders</code> (<code>O00046</code> çıkarılmış, henüz <code>O00036</code> çıkarılmamış 3.199 satır) <code>OrderStatus</code> dağılımı: <code>Tamamlandı: 2.488</code>, <code>Beklemede: 277</code>, <code>İade: 275</code>, <code>İptal: 158</code>, <code>Bilinmiyor: 1</code> (<code>O00018</code>). Modül 5’te yetim <code>O00036</code> karantinaya alındığında <code>Tamamlandı = 2.487</code> ve toplam <code>3.198</code> olacaktır.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Yalnızca tek bir boşluk karakteri (' ') içeren hücre Power Query'de null veya empty değil, 1 karakterli geçerli bir metin sayılır; doğrudan sayıya çevrildiğinde Error verir.">
+            <div class="quiz-q">1. <code>order_details.csv</code> içindeki <code>OD000046</code> satırında <code>LineTotal = ' '</code> (tek boşluk) varken doğrudan Decimal’e çevirirseniz ne olur?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Otomatik 0 değerini alır</button>
+              <button class="quiz-opt" type="button">B) Önce Trim uygulanmadığı için Error üretir</button>
+              <button class="quiz-opt" type="button">C) Otomatik ortalama değeri alır</button>
+              <button class="quiz-opt" type="button">D) Satır otomatik silinir</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="P013 (Kalem Seti) şirketin en çok satan 1 numaralı ürünüdür (413 satır). Remove Errors yapmak bu ürünü silip 413 satış satırını yetim bırakır; doğru yöntem order_details üzerinden fiyatı (8139.73) doğrulayıp onarmaktır.">
+            <div class="quiz-q">2. <code>products.csv</code>’de <code>P013</code> ürününün fiyatında <code>hatalı_fiyat</code> metni görüldüğünde neden doğrudan “Remove Errors” kullanılmamalıdır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Power Query Remove Errors özelliğini desteklemediği için</button>
+              <button class="quiz-opt" type="button">B) Tüm products tablosunu sildiği için</button>
+              <button class="quiz-opt" type="button">C) Şirketin en çok satan ürününü (413 işlem) silerek referans bütünlüğünü ve kâr hesabını bozacağı için</button>
+              <button class="quiz-opt" type="button">D) Sadece görsel rengini değiştirdiği için</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Birincil anahtar (PK) sütununda her değer yalnızca bir kez bulunmalıdır; dolayısıyla Distinct sayısı Unique sayısına ve toplam satır sayısına eşit olmalıdır.">
+            <div class="quiz-q">3. <code>customers[CustomerID]</code> sütununda <em>Column Distribution</em> aracının “500 Distinct, 499 Unique” göstermesi ne anlama gelir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Toplam 500 farklı müşteri vardır ancak bunlardan 1 tanesi tabloda birden fazla (duplicate) geçmektedir</button>
+              <button class="quiz-opt" type="button">B) 499 adet boş (null) satır vardır</button>
+              <button class="quiz-opt" type="button">C) Tabloda hiç mükerrer kayıt yoktur</button>
+              <button class="quiz-opt" type="button">D) 500 adet hatalı e-posta vardır</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Verilerimizdeki metin, boşluk, tip, tarih ve mükerrer kayıt sorunlarını iş kurallarıyla temizledik. <strong>Modül 4</strong>’te veriyi analize uygun yeni bir yapıya dönüştüren güçlü Power Query dönüşümlerini (<strong>Split Column, Merge Columns, Group By, Unpivot/Pivot, Conditional Column ve Custom Column</strong>) uygulamalı olarak işleyeceğiz.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-query/data-profiling-tools" target="_blank" rel="noopener noreferrer">Microsoft Learn – Using the data profiling tools in Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/working-with-duplicates" target="_blank" rel="noopener noreferrer">Microsoft Learn – Working with duplicate values</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/replace-values" target="_blank" rel="noopener noreferrer">Microsoft Learn – Replace values in Power Query</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-query/dealing-with-errors" target="_blank" rel="noopener noreferrer">Microsoft Learn – Dealing with errors in Power Query</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-02-veri-kaynaklari-ve-power-query.html">← Modül 2: Veri Kaynakları ve Power Query</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-04-power-query-donusumleri.html">Modül 3’ü Tamamla ve Modül 4’e Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

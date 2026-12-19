@@ -1,0 +1,27 @@
+﻿ProductID,ProductName,Category,UnitPrice,UnitCost
+P001,Kulaklık,Elektronik,5463.97,2663.70
+P002,Monitör,Elektronik,2395.75,1310.39
+P003,Klavye, elektronik ,6281.09,4290.05
+P004,Mouse,Elektronik,7592.15,3842.25
+P005,Tablet,Elektronik,3632.58,1776.11
+P006,Telefon,Elektronik,1920.93,1213.27
+P007,Kahve Makinesi,Ev ve Yaşam,303.43,163.75
+P008,Blender,Ev ve Yaşam,5552.03,3572.63
+P009,  Lamba ,Ev ve Yaşam,1936.11,1271.60
+P010,Nevresim,Ev ve Yaşam,6895.40,3323.24
+P011,Sandalye,Ev ve Yaşam,6865.00,4733.02
+P012,Defter,Ofis,2944.91,1550.92
+P013,Kalem Seti,Ofis,hatalı_fiyat,4729.01
+P014,Ofis Koltuğu,Ofis,860.92,438.22
+P015,Masa,Ofis,7215.90,4770.56
+P016,Yazıcı,Ofis,6876.02,4805.78
+P017,Yoga Matı,Spor,4595.04,3547.07
+P018,Dambıl Seti,Spor,3267.26,2109.38
+P019,Koşu Ayakkabısı,Spor,7063.59,4701.21
+P020,Matara,Spor,7335.57,4791.64
+P021,Spor Çantası,Spor,6012.49,2968.65
+P022,Roman,Kitap,1998.90,1133.01
+P023,Tarih Kitabı,Kitap,751.85,413.40
+P024,Bilim Kitabı,Kitap,930.43,524.20
+P025,Çocuk Kitabı,Kitap,5432.46,3202.16
+P026,Kişisel Gelişim,Kitap,3196.92,1735.45

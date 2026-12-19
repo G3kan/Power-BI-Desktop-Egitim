@@ -1,0 +1,13 @@
+SourceFile,SourceLine,RecordKey,IssueCategory,Reason
+customers.csv,502,C0006,Duplicate,Tekrarlı birincil anahtar (CustomerID=C0006); ilk kayıt korundu.
+orders.csv,37,O00036,ReferentialIntegrity,Geçersiz CustomerID (C9999); customers.csv içinde karşılığı yok.
+orders.csv,47,O00046,InvalidDate,Geçersiz takvim tarihi (31/31/2024); tarih onarılamaz.
+order_details.csv,17,OD000016,ReferentialIntegrity,Geçersiz ProductID (P999); products.csv içinde karşılığı yok.
+order_details.csv,102,OD000101,CascadingOrderQuarantine,Bağlı sipariş başlığı (O00036) karantinaya alındığı için satır dışlandı.
+order_details.csv,103,OD000102,CascadingOrderQuarantine,Bağlı sipariş başlığı (O00036) karantinaya alındığı için satır dışlandı.
+order_details.csv,104,OD000103,CascadingOrderQuarantine,Bağlı sipariş başlığı (O00036) karantinaya alındığı için satır dışlandı.
+order_details.csv,105,OD000104,CascadingOrderQuarantine,Bağlı sipariş başlığı (O00036) karantinaya alındığı için satır dışlandı.
+order_details.csv,106,OD000105,CascadingOrderQuarantine,Bağlı sipariş başlığı (O00036) karantinaya alındığı için satır dışlandı.
+order_details.csv,131,OD000130,CascadingOrderQuarantine,Bağlı sipariş başlığı (O00046) karantinaya alındığı için satır dışlandı.
+order_details.csv,132,OD000131,CascadingOrderQuarantine,Bağlı sipariş başlığı (O00046) karantinaya alındığı için satır dışlandı.
+order_details.csv,9564,OD000101,Duplicate,Birebir tekrarlı sipariş satırı (OrderDetailID=OD000101).

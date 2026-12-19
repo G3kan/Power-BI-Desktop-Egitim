@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 8: Tablolar Arası İlişkiler ve Cardinality | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="8">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 2 • Veri Modelleme &amp; Star Schema</span>
+            <span class="badge badge-info">Modül 08 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 55 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 7</span>
+          </div>
+          <h1>Modül 8: Tablolar Arası İlişkiler ve Cardinality</h1>
+          <p class="hero-lead">One-to-Many, Many-to-Many, Active ve Inactive ilişkileri, Cross-filter Direction (Single vs. Both) mekaniğini ve yanlış ilişki kurulduğunda oluşan çift sayım, hatalı toplam, <code>(Blank)</code> satır ve filtreleme hatalarını gerçek verimizle deneyin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li><strong>Cardinality (Kardinalite)</strong> türlerini (<code>1:*</code>, <code>*:1</code>, <code>1:1</code>, <code>*:*</code>) ve Power BI’ın hangi durumda <em>Many-to-Many</em> uyarısı verdiğini açıklayabileceksiniz.</li>
+            <li><strong>Cross-filter Direction (Çapraz Filtreleme Yönü)</strong> için neden varsayılan <strong>Single (Tek Yönlü)</strong> seçimin altın standart olduğunu ve <strong>Both (Çift Yönlü)</strong> seçeneğinin ne zaman tehlikeli olduğunu kavrayabileceksiniz.</li>
+            <li><strong>Active Relationship (Düz Çizgi)</strong> ile <strong>Inactive Relationship (Kesikli Çizgi)</strong> farkını ve projemizdeki elmas yol (<code>DimRegions → FactSales</code> Active, <code>DimRegions → DimCustomers</code> Inactive) kuralını uygulayabileceksiniz.</li>
+            <li>Yanlış ilişki, eksik ilişki, mükerrer anahtar (<code>C0006</code>) veya yetim FK (<code>C9999</code>, <code>P999</code>) durumunda ortaya çıkan <strong>çift sayım, tekrarlanan genel toplam ve <code>(Blank)</code></strong> hatalarını sayısal kanıtlarla tespit edebileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p>Power BI’da bir <strong>Relationship (İlişki)</strong>, SQL’deki gibi veriyi fiziksel olarak kopyalamaz; bir tabloya uygulanan <strong>filtrenin</strong> diğer tabloya nasıl <strong>yayılacağını (Filter Propagation)</strong> tanımlar. Her ilişkinin 4 temel özelliği vardır:</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Özellik</th><th>Seçenekler</th><th>Anlamı ve Kuralı</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Cardinality</strong></td>
+                  <td><code>1:*</code> (One-to-Many)<br><code>*:1</code> (Many-to-One)<br><code>1:1</code> (One-to-One)<br><code>*:*</code> (Many-to-Many)</td>
+                  <td><code>1</code> tarafındaki anahtar <strong>%100 benzersiz</strong> olmalıdır (<code>Dim*</code>). <code>*</code> tarafında aynı anahtar defalarca geçebilir (<code>FactSales</code>). <code>*:*</code> yalnızca iki tarafta da benzersizlik yoksa ortaya çıkar (çoğunlukla temizlenmemiş duplicate uyarısıdır!).</td>
+                </tr>
+                <tr>
+                  <td><strong>Cross-filter Direction</strong></td>
+                  <td><strong>Single</strong> (Tek Yönlü)<br><strong>Both</strong> (Çift Yönlü)</td>
+                  <td><strong>Single:</strong> Filtre yalnızca <code>1 → *</code> (Boyut → Olgu) yönünde akar. <strong>Both:</strong> Filtre ters yönde (<code>* → 1</code>) de akar; sorgu maliyetini artırır ve belirsiz yollar yaratır.</td>
+                </tr>
+                <tr>
+                  <td><strong>Make this relationship active</strong></td>
+                  <td><strong>Active</strong> (Düz çizgi)<br><strong>Inactive</strong> (Kesikli çizgi)</td>
+                  <td>İki tablo arasında aynı anda yalnızca <strong>tek bir aktif filtre yolu</strong> olabilir. İkinci yol <em>Inactive</em> (kesikli) bırakılır ve gerektiğinde DAX <code>USERELATIONSHIP()</code> ile aktive edilir.</td>
+                </tr>
+                <tr>
+                  <td><strong>Assume referential integrity</strong></td>
+                  <td>DirectQuery özelliği</td>
+                  <td>Import modunda kullanılmaz; Import modunda eşleşmeyen FK’lar otomatik olarak <code>(Blank)</code> satırına bağlanır.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart TD
+    R["DimRegions\n(1 • 8 Bölge)"] -->|"ACTIVE (1:* • Single)\nDüz Çizgi: Satış Bölgesi"| F["FactSales\n(* • 9.554 Satır)"]
+    R -.->|"INACTIVE (1:* • Single)\nKesikli Çizgi: Müşteri Bölgesi\n(Belirsiz elmas yolu önler!)"| C["DimCustomers\n(1 • 500 Müşteri)"]
+    C -->|"ACTIVE (1:* • Single)"| F
+    P["DimProducts\n(1 • 26 Ürün)"] -->|"ACTIVE (1:* • Single)"| F
+    CAL["DimCalendar\n(1 • 731 Gün)"] -->|"ACTIVE (1:* • Single)"| F
+            </div>
+            <p class="diagram-caption">Şekil 8.1 – Projemizdeki elmas (diamond) ilişki çözümü: <code>DimRegions → FactSales</code> Aktif, <code>DimRegions → DimCustomers</code> Pasif.</p>
+          </div>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Tek Aktif Yol ve Tek Yönlü Filtreleme Zorunludur?</h2></div>
+          <p>Projemizdeki gerçek elmas (<em>diamond</em>) durumuna bakalım: Hem <code>FactSales</code>’te hem <code>DimCustomers</code>’ta <code>RegionID</code> sütunu var. Eğer Power BI hem <code>DimRegions → FactSales</code> hem de <code>DimRegions → DimCustomers → FactSales</code> yollarını aynı anda <strong>Active</strong> yapmanıza izin verseydi ne olurdu?</p>
+          <p>Kullanıcı <code>RegionName = "Marmara"</code> seçtiğinde model şunu bilemezdi: <em>“Marmara’ya teslim edilen siparişleri mi filtreleyeyim, yoksa kayıtlı adresi Marmara olan müşterilerin tüm Türkiye’deki siparişlerini mi?”</em> İşte bu <strong>Ambiguity (Belirsizlik)</strong> nedeniyle Power BI ikinci yolu otomatik olarak <strong>Inactive (kesikli çizgi)</strong> yapar. Bu bir hata değil, analitik tutarlılığı koruyan güvenlik mekanizmasıdır!</p>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Bi-Directional (Both) Filtre Ne Zaman Tehlikelidir, Alternatifi Nedir?</summary>
+            <div class="accordion-body">
+              <p>Çift yönlü (<code>Both</code>) filtre açıldığında <code>FactSales</code> üzerindeki bir filtre <code>DimCustomers</code>’a, oradan başka bir Fact tablosuna veya başka boyutlara sıçrayabilir. Microsoft’un resmi rehberi şu üç kuralı vurgular:</p>
+              <ol>
+                <li>Standart <code>1:*</code> Star Schema ilişkilerinde <strong>her zaman Single</strong> kullanın.</li>
+                <li><em>“Sadece Tamamlanan sipariş veren müşterileri say”</em> ihtiyacını <code>Both</code> açarak değil, <code>DISTINCTCOUNT(FactSales[CustomerID])</code> DAX ölçüsüyle (veya geçici <code>CROSSFILTER</code> fonksiyonuyla) çözün!</li>
+                <li><code>Both</code> yalnızca köprü tablo (Bridge Table) ile özel <code>*:*</code> boyut-boyut senaryolarında, kontrollü olarak kullanılır.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek: Yanlış İlişkilerin 4 Somut Felaketi</h2></div>
+          <p>Yanlış veya eksik ilişki kurmanın rapor rakamlarını nasıl bozduğunu kendi perakende veri setimizin <strong>gerçek, doğrulanmış sayılarıyla</strong> görelim:</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Senaryo</th><th>Yapılan Hata</th><th>Görselde Çıkan Yanlış Sonuç</th><th>Doğru Beklenen Sonuç</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Eksik / Kırık İlişki</strong></td>
+                  <td><code>DimProducts → FactSales</code> ilişkisi kurulmamış (veya pasif kalmış).</td>
+                  <td class="cell-error">Tüm 5 kategorinin (Spor, Ofis, Elektronik, Ev ve Yaşam, Kitap) karşısında aynı rakam tekrarlar: <strong><code>99.070.384,59 TL</code></strong>!</td>
+                  <td class="cell-fixed">Spor: <code>23.883.247,39</code> • Ofis: <code>23.662.110,06</code> • Elektronik: <code>22.989.562,26</code> … (Toplam: <code>99.070.384,59 TL</code>)</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Duplicate PK (<code>C0006</code>)</strong></td>
+                  <td><code>customers.csv</code>’de <code>C0006</code> (Elif Çelik) tekilleştirilmeden <code>*:*</code> ilişki veya Merge kurulmuş.</td>
+                  <td class="cell-error">Power BI <code>1:*</code> kurmaya izin vermez, <code>*:*</code> uyarısı verir; dikkatsiz join/merge’de <code>C0006</code>’nın 29 satırlık satışı <strong>2 katına çıkar</strong> (<code>295.417,50 → 590.835,00 TL</code>)!</td>
+                  <td class="cell-fixed"><code>C0006</code> tekilleştirilip <code>1:*</code> kurulur; Elif Çelik’in gerçek satışı <strong><code>295.417,50 TL</code></strong> (9 sipariş).</td>
+                </tr>
+                <tr>
+                  <td><strong>3. Referential Integrity İhlali</strong></td>
+                  <td>Yetim kayıtlar (<code>C9999</code>, <code>P999</code>) temizlenmeden ilişki kurulmuş.</td>
+                  <td class="cell-error">Müşteri grafiğinde <strong><code>(Blank) = 53.024,07 TL</code></strong> (<code>O00036</code>), Ürün grafiğinde <strong><code>(Blank) = 676,67 TL</code></strong> (<code>P999</code>, maliyeti 0 göründüğü için %100 kâr!) çıkar.</td>
+                  <td class="cell-fixed"><code>(Blank)</code> satırı <strong>0 adet</strong>; tüm tutarlar geçerli müşteri ve ürünlere bağlıdır.</td>
+                </tr>
+                <tr>
+                  <td><strong>4. Ters Yönlü Filtre Yanılgısı</strong></td>
+                  <td>Single yön varken <code>FactSales[OrderStatus]="Tamamlandı"</code> filtresiyle <code>COUNTROWS(DimCustomers)</code> kullanılmış.</td>
+                  <td class="cell-warn">Filtre <code>FactSales → DimCustomers</code> yönünde geriye akmadığı için <strong><code>500</code></strong> gösterir (tamamlanmış siparişi olmayan 1 müşteri de sayılır!).</td>
+                  <td class="cell-fixed"><code>Both</code> açmak yerine DAX’ta <code>DISTINCTCOUNT(FactSales[CustomerID])</code> yazılır → Doğru sonuç: <strong><code>499</code></strong>!</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <ol class="steps-list">
+            <li><strong>Manage Relationships Penceresini Açın:</strong> <code>Model view &gt; Home &gt; Manage relationships (İlişkileri yönet)</code> penceresini açın.</li>
+            <li><strong>4 Aktif Star Schema İlişkisini Kurun (veya Doğrulayın):</strong>
+              <ul>
+                <li><code>DimCalendar[Date]</code> (<code>1</code>) → <code>FactSales[OrderDate]</code> (<code>*</code>) • Cross-filter: <strong>Single</strong> • Active: <strong>Açık</strong></li>
+                <li><code>DimCustomers[CustomerID]</code> (<code>1</code>) → <code>FactSales[CustomerID]</code> (<code>*</code>) • Cross-filter: <strong>Single</strong> • Active: <strong>Açık</strong></li>
+                <li><code>DimProducts[ProductID]</code> (<code>1</code>) → <code>FactSales[ProductID]</code> (<code>*</code>) • Cross-filter: <strong>Single</strong> • Active: <strong>Açık</strong></li>
+                <li><code>DimRegions[RegionID]</code> (<code>1</code>) → <code>FactSales[RegionID]</code> (<code>*</code>) • Cross-filter: <strong>Single</strong> • Active: <strong>Açık</strong></li>
+              </ul>
+            </li>
+            <li><strong>1 Pasif (Inactive) İlişkiyi Tanımlayın:</strong>
+              <ul>
+                <li><code>DimRegions[RegionID]</code> (<code>1</code>) → <code>DimCustomers[RegionID]</code> (<code>*</code>) • Cross-filter: <strong>Single</strong> • <em>Make this relationship active</em> kutucuğu <strong>KAPALI</strong> (Power BI bunu zaten kesikli çizgi olarak oluşturacaktır; aktif yapmaya çalışırsanız <em>“ambiguous paths”</em> uyarısını kendi gözünüzle görün!).</li>
+              </ul>
+            </li>
+            <li><strong>Ok Yönlerini ve Simgeleri Görsel Olarak Doğrulayın:</strong> Model view diyagramında her 4 aktif çizginin üst ucunda <strong><code>1</code></strong>, alt ucunda (<code>FactSales</code> tarafında) <strong><code>*</code></strong> ve ortasında <strong>aşağıya bakan tek bir ok (<code>▼</code>)</strong> olduğunu onaylayın. Çift ok (<code>▲▼</code>) görüyorsanız <em>Single</em> olarak düzeltin!</li>
+            <li><strong>Hızlı Doğrulama Testi Yapın:</strong> Report view’da boş bir Table görseli ekleyin; <code>DimProducts[Category]</code> ve <code>FactSales[LineTotal]</code> alanlarını sürükleyin. 5 kategorinin farklı ve doğru tutarlar gösterdiğini (Spor: <code>23.883.247,39</code> … Toplam: <code>99.070.384,59</code>) ve <code>(Blank)</code> satırı olmadığını doğrulayın.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Bölge Bazlı Aktif vs. Pasif İlişki Özeti</h2></div>
+          <p><code>DimRegions</code> tablosu üzerinden <strong>Aktif ilişki</strong> (<code>FactSales[RegionID]</code>) ile sipariş/ciro, <strong>Pasif ilişki</strong> (<code>DimCustomers[RegionID]</code> + <code>USERELATIONSHIP</code>) ile kayıtlı müşteri dağılımı:</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>RegionID</th><th>RegionName</th><th>Kayıtlı Müşteri (Pasif İlişki)</th><th>Toplam Sipariş (Aktif)</th><th>Toplam Satış TL (Aktif)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>R08</code></td><td>Kıbrıs</td><td>77</td><td>493</td><td>14.965.181,59</td></tr>
+                <tr><td><code>R05</code></td><td>Karadeniz</td><td>68</td><td>460</td><td>14.331.593,47</td></tr>
+                <tr><td><code>R07</code></td><td>Güneydoğu Anadolu</td><td>66</td><td>428</td><td>13.549.485,37</td></tr>
+                <tr><td><code>R03</code></td><td>İç Anadolu</td><td>67</td><td>430</td><td>13.168.598,28</td></tr>
+                <tr><td><code>R02</code></td><td>Ege</td><td>54</td><td>368</td><td>11.737.286,51</td></tr>
+                <tr><td><code>R04</code></td><td>Akdeniz</td><td>61</td><td>374</td><td>10.936.037,16</td></tr>
+                <tr><td><code>R06</code></td><td>Doğu Anadolu</td><td>58</td><td>350</td><td>10.837.788,69</td></tr>
+                <tr><td><code>R01</code></td><td>Marmara</td><td>49</td><td>295</td><td>9.544.413,52</td></tr>
+                <tr><td><strong>Toplam</strong></td><td><strong>8 Bölge</strong></td><td><strong>500</strong></td><td><strong>3.198</strong></td><td><strong>99.070.384,59</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: İlişki Tipleri ve Pasif İlişkinin DAX ile Aktivasyonu</h2></div>
+          <p>Pasif (<em>Inactive</em>) bir ilişki modelde “bozuk” değil, <strong>istek üzerine açılabilir (on-demand)</strong> bir yoldur. Modül 11’de derinlemesine göreceğimiz <code>USERELATIONSHIP</code> fonksiyonunun önizlemesi şöyledir:</p>
+
+          <div class="code-block" data-lang="DAX">
+            <div class="code-header"><span>DAX Önizleme – Pasif DimRegions → DimCustomers İlişkisini Aktifleştirme</span><button class="copy-btn" type="button">Kopyala</button></div>
+            <pre><code>-- Single yönlü aktif modelde DimRegions[RegionName] doğrudan DimCustomers'ı filtrelemez.
+-- Aşağıdaki ölçü, yalnızca bu hesaplama süresince pasif ilişkiyi geçici olarak aktif eder:
+Bölgeye Kayıtlı Müşteri Sayısı =
+CALCULATE(
+    COUNTROWS(DimCustomers),
+    USERELATIONSHIP(DimRegions[RegionID], DimCustomers[RegionID])
+)</code></pre>
+          </div>
+          <p><strong>Teknik Fark:</strong> <code>RegionalTargets</code> (Modül 4’te Unpivot yaptığımız çeyreklik hedef tablosu) modele eklenecek olsaydı, hedefler <em>Gün</em> değil <em>Çeyrek</em> düzeyinde olduğu için <code>DimCalendar[QuarterName]</code> ile doğrudan <code>1:*</code> kurulamazdı (çünkü <code>DimCalendar</code>’da her çeyrek ~90 kez tekrar eder → <code>*:*</code> gerekir veya ayrı bir <code>DimQuarter</code> boyut tablosu kurulur). Bu, <strong>Many-to-Many (<code>*:*</code>)</strong> kavramının gerçek iş kullanımına en net örnektir!</p>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması: Yanlış vs. Doğru İlişki Mimarisi</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Yanlış İlişki Modeli</h4>
+              <ul>
+                <li><code>*:*</code> (Many-to-Many) istemeden oluşmuş (temizlenmemiş duplicate PK).</li>
+                <li>Tüm ilişkilerde <strong>Both (Çift Yönlü)</strong> açık → Yavaş sorgular ve öngörülemez filtre sıçramaları.</li>
+                <li>Yetim FK yüzünden görsellerde gizemli <code>(Blank)</code> satırı.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Doğru Star Schema İlişkileri</h4>
+              <ul>
+                <li>4 aktif <code>1:*</code> <strong>Single</strong> ilişki + 1 kontrollü pasif <code>1:*</code> ilişki.</li>
+                <li><code>0</code> adet <code>(Blank)</code> satır, <code>0</code> adet çift sayım.</li>
+                <li>Kesin, deterministik ve hızlı filtre yayılımı.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>İlişki Çalışmıyor Diye Her Şeyde “Both” (Çift Yönlü) Açmak:</strong> Çift yönlü filtreleme, yeni başlayanların “hızlı yama” olarak kullandığı ancak büyüyen modellerde performansı ve doğruluğu çökerten en tehlikeli alışkanlıktır.</li>
+            <li><strong>Veri Tipi Uyuşmazlığı ile İlişki Kurmaya Çalışmak:</strong> Bir tabloda <code>Date</code>, diğerinde <code>Date/Time</code> veya birinde <code>Text</code>, diğerinde <code>Whole Number</code> olan sütunlar arasında kurulan ilişkiler ya hiç kurulmaz ya da sessizce eşleşmez!</li>
+            <li><strong>Power BI’ın Otomatik İlişki Algılamasına (Autodetect) Körlemesine Güvenmek:</strong> Power BI bazen yanlış kolonları (ör. iki tablodaki alakasız <code>ID</code> veya <code>UnitPrice</code> sütunlarını) birbirine bağlayabilir.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Tekrarlanan Toplam Belirtisi:</strong> Bir matriste veya çubuk grafikte her satır aynı büyük sayıyı (<code>99.070.384,59 TL</code>) gösteriyorsa kesinlikle iki tablo arasında aktif bir filtre yolu yoktur → <em>Model view</em>’a gidip ilişkinin varlığını, aktifliğini ve ok yönünü kontrol edin.</li>
+            <li><strong><code>(Blank)</code> Satırı Belirtisi:</strong> Bir boyut dilimleyicisinde veya tablosunda <code>(Blank)</code> görüyorsanız, <code>FactSales</code> içinde boyutta karşılığı olmayan yetim FK vardır → Modül 5’teki <em>Left Anti Join</em> ile yetim kaydı bulun.</li>
+            <li><strong>İstenmeyen <code>*:*</code> Uyarısı:</strong> <code>1:*</code> beklerken Power BI <em>Many-to-Many</em> seçiyorsa, <code>1</code> tarafında mutlaka duplicate veya <code>null</code> vardır → Power Query’de <em>Column Distribution</em> ile <code>Distinct == Unique</code> kontrolü yapın.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 8.1 – Kırık İlişki ve Pasif İlişki Deneyi</span>
+            <p>1. Model view’da <code>DimProducts → FactSales</code> ilişkisini geçici olarak <strong>Inactive</strong> yapın ve Report view’daki <code>Category | LineTotal</code> tablosuna bakın. Ne görüyorsunuz? Sonra ilişkiyi tekrar <strong>Active</strong> yapın.</p>
+            <p>2. <code>DimRegions → DimCustomers</code> pasif ilişkisini aktif yapmayı deneyin. Power BI’ın verdiği hata mesajını okuyun ve bu mesajın hangi iki yol arasındaki belirsizliği belirttiğini açıklayın.</p>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster</summary>
+            <div class="accordion-body">
+              <ol>
+                <li><code>DimProducts → FactSales</code> pasif yapıldığında 5 kategorinin tamamının yanında aynı genel toplam (<strong><code>99.070.384,59 TL</code></strong>) tekrarlanır; çünkü <code>DimProducts[Category]</code> filtresi artık <code>FactSales</code>’e akamamaktadır. Tekrar aktif edildiğinde her kategori kendi doğru tutarına (Spor: <code>23.883.247,39 TL</code> vb.) döner.</li>
+                <li><code>DimRegions → DimCustomers</code> aktif yapılmaya çalışıldığında Power BI <strong>“You can't create a direct active relationship… because it would introduce ambiguity between tables DimRegions and FactSales”</strong> uyarısını verir; çünkü <code>DimRegions</code>’tan <code>FactSales</code>’e hem doğrudan hem de <code>DimCustomers</code> üzerinden iki aktif yol oluşurdu.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Aynı genel toplamın her kategori satırında tekrar etmesi, boyut tablosundan olgu tablosuna aktif bir filtre yolunun bulunmadığını (ilişki eksik/pasif veya ters yönlü) gösterir.">
+            <div class="quiz-q">1. Bir tabloda <code>DimProducts[Category]</code> satırlarının tamamında aynı toplam satış tutarı (<code>99.070.384,59 TL</code>) tekrar ediyorsa en olası neden nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Tüm kategoriler tam olarak aynı tutarda satış yapmıştır</button>
+              <button class="quiz-opt" type="button">B) UTF-8 kodlaması yanlıştır</button>
+              <button class="quiz-opt" type="button">C) <code>DimProducts</code> ile <code>FactSales</code> arasında aktif ve doğru yönlü bir ilişki yoktur</button>
+              <button class="quiz-opt" type="button">D) Auto date/time kapalıdır</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="Power BI, bir tablodan diğerine aynı anda iki farklı aktif filtre yolu (elmas belirsizliği) olmasına izin vermez; ikinci yol pasif bırakılır ve gerektiğinde USERELATIONSHIP ile kullanılır.">
+            <div class="quiz-q">2. Modelimizde <code>DimRegions → FactSales</code> aktifken <code>DimRegions → DimCustomers</code> neden pasif (kesikli çizgi) bırakılır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Power BI bir modelde en fazla 4 ilişkiye izin verdiği için</button>
+              <button class="quiz-opt" type="button">B) <code>DimRegions</code>’tan <code>FactSales</code>’e iki aktif yol oluşarak filtre belirsizliği (ambiguity) doğurmasını önlemek için</button>
+              <button class="quiz-opt" type="button">C) <code>DimCustomers</code> tablosunda <code>RegionID</code> bulunmadığı için</button>
+              <button class="quiz-opt" type="button">D) Sadece görsel estetik için</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Import modunda Fact tablosunda boyut tablosunda karşılığı olmayan bir yabancı anahtar (ör. P999 veya C9999) varsa, Power BI veri kaybetmemek için boyut tablosunda sanal bir (Blank) satır oluşturur.">
+            <div class="quiz-q">3. Bir kategori veya müşteri grafiğinde kaynak veride olmayan <code>(Blank)</code> satırının belirmesi neyin kesin işaretidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Fact tablosunda, ilişkili Dimension tablosunda karşılığı olmayan yetim (orphan) bir yabancı anahtar vardır (Referential Integrity ihlali)</button>
+              <button class="quiz-opt" type="button">B) Slicer rengi beyaz seçilmiştir</button>
+              <button class="quiz-opt" type="button">C) Cross-filter direction Single seçilmiştir</button>
+              <button class="quiz-opt" type="button">D) Takvim tablosunda artık yıl vardır</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>İlişkilerin filtre yayılım mekaniğini ve olası tuzakları sayısal olarak kanıtladık. <strong>Modül 9</strong>’da <strong>Fact ve Dimension tablolarının</strong> tasarım ilkelerini (Granularity/Taneciklik, Additive/Non-Additive metrikler, Degenerate Dimension, Surrogate vs. Natural Key, Hiyerarşiler ve Header-Detail çift sayım tuzağı) tamamlayarak DAX katmanına kusursuz bir model teslim edeceğiz.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-relationships-understand" target="_blank" rel="noopener noreferrer">Microsoft Learn – Model relationships in Power BI Desktop</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/relationships-bidirectional-filtering" target="_blank" rel="noopener noreferrer">Microsoft Learn – Bi-directional relationship guidance</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/relationships-active-inactive" target="_blank" rel="noopener noreferrer">Microsoft Learn – Active vs inactive relationship guidance</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/relationships-many-to-many" target="_blank" rel="noopener noreferrer">Microsoft Learn – Many-to-many relationship guidance</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-07-veri-modelleme-ve-star-schema.html">← Modül 7: Veri Modelleme ve Star Schema</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-09-fact-ve-dimension-tablolari.html">Modül 8’i Tamamla ve Modül 9’a Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 1: Power BI Desktop Arayüzü ve Temel Kavramlar | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="1">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 1 • Temeller &amp; Power Query</span>
+            <span class="badge badge-info">Modül 01 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 35 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Yok (Sıfırdan Başlangıç)</span>
+          </div>
+          <h1>Modül 1: Power BI Desktop Arayüzü ve Temel Kavramlar</h1>
+          <p class="hero-lead">Power BI Desktop’ın ne olduğunu, Excel’den mimari olarak nasıl ayrıştığını, dört ana çalışma görünümünü (Report, Table, Model, DAX Query View) ve uçtan uca yürüteceğimiz perakende satış projesinin temellerini öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <p>Bu modülü tamamladığınızda aşağıdakileri yapabilir duruma geleceksiniz:</p>
+          <ul>
+            <li><strong>Business Intelligence (İş Zekâsı)</strong> kavramını ve Power BI Desktop’ın uçtan uca veri analizi mimarisindeki rolünü açıklayabileceksiniz.</li>
+            <li>Excel tabanlı manuel raporlama ile Power BI Desktop’ın <strong>VertiPaq</strong> sütun bazlı analitik motoru arasındaki farkı kavrayabileceksiniz.</li>
+            <li>Güncel Power BI Desktop arayüzündeki 4 temel görünümü (<strong>Report view</strong>, <strong>Table view</strong>, <strong>Model view</strong>, <strong>DAX query view</strong>) ve ayrı bir ETL ortamı olan <strong>Power Query Editor</strong>’ü doğru amaçla kullanabileceksiniz.</li>
+            <li><strong>Semantic Model (Anlamsal Model)</strong>, <code>.pbix</code> dosya yapısı ve <em>Import</em> modunun temel çalışma prensibini anlayabileceksiniz.</li>
+            <li>Eğitim boyunca kullanacağımız 6 tablolu perakende satış analiz projesinin iş sorularını ve tablo yapısını tanıyabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p><strong>Microsoft Power BI Desktop</strong>, farklı kaynaklardaki ham verileri (CSV, Excel, veritabanları vb.) çekmenizi, temizleyip dönüştürmenizi, tablolar arasında ilişkisel bir veri modeli kurmanızı, <strong>DAX (Data Analysis Expressions)</strong> diliyle dinamik hesaplamalar yazmanızı ve etkileşimli raporlar üretmenizi sağlayan masaüstü iş zekâsı (BI) geliştirme aracıdır.</p>
+          <p>Yeni başlayanların en sık yaptığı kavramsal hata, Power BI Desktop’ı <em>“daha güzel grafikler çizen bir Excel”</em> sanmaktır. Oysa Power BI Desktop tek bir program gibi görünse de içinde <strong>üç ayrı mühendislik katmanı</strong> barındırır:</p>
+
+          <div class="diagram-card">
+            <div class="mermaid">
+flowchart LR
+    A["1. Ham Kaynaklar\n(CSV Dosyaları)"] --> B["2. Power Query Editor\n(ETL Motoru • M Dili)"]
+    B --> C["3. Semantic Model\n(VertiPaq + İlişkiler + DAX)"]
+    C --> D["4. Report View\n(Etkileşimli Görseller & Filtreler)"]
+            </div>
+            <p class="diagram-caption">Şekil 1.1 – Power BI Desktop içinde verinin ham dosyadan etkileşimli rapora yolculuğu.</p>
+          </div>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Semantic Model (Eski Adı: Dataset) Nedir?</summary>
+            <div class="accordion-body">
+              <p>Güncel Microsoft dokümantasyonunda Power BI içindeki veri tabloları, bu tablolar arasındaki ilişkiler ve yazılan DAX ölçülerinin tamamı <strong>Semantic Model (Anlamsal Model)</strong> olarak adlandırılır (eski kaynaklarda <em>Dataset</em> terimiyle karşılaşabilirsiniz). Görselleriniz doğrudan ham CSV dosyalarına değil, bu anlamsal modele sorgu gönderir.</p>
+            </div>
+          </details>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Güncel Power BI Desktop’ta 4 Ana Görünüm</summary>
+            <div class="accordion-body">
+              <ul>
+                <li><strong>Report view (Rapor görünümü):</strong> Grafiklerin, KPI kartlarının, dilimleyicilerin (<em>Slicer</em>) ve sayfaların tasarlandığı tuval (<em>Canvas</em>) alanıdır.</li>
+                <li><strong>Table view (Tablo görünümü – eski adı: Data view):</strong> Power Query’den geçip modele yüklenmiş tabloların satır ve sütun verilerini, veri tiplerini ve sıralama ayarlarını incelediğiniz ızgara görünümüdür.</li>
+                <li><strong>Model view (Model görünümü):</strong> Tabloların kartlar hâlinde görüntülendiği, <strong>Star Schema</strong> ilişkilerinin (<code>1:*</code>), yönlerinin ve klasör düzeninin yönetildiği şema tasarımcısıdır.</li>
+                <li><strong>DAX query view (DAX sorgu görünümü):</strong> Modele doğrudan <code>EVALUATE</code> sorguları yazarak DAX ölçülerinin sonuçlarını doğrulayabildiğiniz ve <code>INFO.VIEW.*</code> meta veri fonksiyonlarıyla modeli denetleyebildiğiniz sorgu ekranıdır.</li>
+              </ul>
+              <p><em>Not:</em> <strong>Power Query Editor</strong> bu 4 görünümün içinde değil, <code>Home &gt; Transform data</code> komutuyla açılan ayrı bir ETL penceresinde çalışır.</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Power BI Desktop’a İhtiyaç Duyulur? (Problem ve Alternatifler)</h2></div>
+          <p>Kurumsal raporlamada ekipler genellikle her ay yeni gelen CSV/Excel dosyalarını elle kopyala-yapıştır yapar, onlarca <code>DÜŞEYARA (VLOOKUP)</code> formülü yazar ve bozulmaya açık dev Excel dosyaları üretir. Bu yaklaşımın çöktüğü dört temel problem vardır:</p>
+          <ol>
+            <li><strong>Tekrarlanabilirlik Sorunu:</strong> Her ay aynı temizlik adımlarını elle tekrarlamak hem saatler alır hem de insan hatası üretir. Power Query bu adımları kaydedip tek tıkla <em>Refresh</em> eder.</li>
+            <li><strong>Hacim ve Performans Sınırı:</strong> Excel 1.048.576 satır sınırına sahiptir ve yüz binlerce satırda formüller kilitlenir. Power BI’ın <strong>VertiPaq</strong> sütun tabanlı sıkıştırma motoru milyonlarca satırı milisaniyeler içinde özetler.</li>
+            <li><strong>Çok Tablolu Analiz Zorluğu:</strong> Müşteri, Ürün, Bölge, Sipariş ve Takvim tablolarını tek bir düz tabloda birleştirmek yerine ilişkisel <em>Star Schema</em> kurarak belleği ve doğruluğu korur.</li>
+            <li><strong>Etkileşim Eksikliği:</strong> Statik sunumlar yönetimden gelen <em>“Peki bu oran sadece Elektronik kategorisinde ve 2025’in 2. çeyreğinde kaç?”</em> sorusunu anında yanıtlayamaz.</li>
+          </ol>
+
+          <h3>Alternatif Araçlarla Karşılaştırma</h3>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Yaklaşım</th>
+                  <th>Güçlü Yönü</th>
+                  <th>Zayıf Yönü / Sınırı</th>
+                  <th>Ne Zaman Tercih Edilir?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Microsoft Excel (Standart)</strong></td>
+                  <td>Hücre düzeyinde esneklik, bütçe/finansal modelleme</td>
+                  <td>Büyük veride yavaşlar, manuel adım tekrarı yüksek, çapraz etkileşim sınırlı</td>
+                  <td>Ad-hoc küçük hesaplar, serbest biçimli finansal tablolar</td>
+                </tr>
+                <tr>
+                  <td><strong>Python / SQL Script</strong></td>
+                  <td>Sınırsız programlama gücü, makine öğrenimi ve otomasyon</td>
+                  <td>İş birimleri için etkileşimli görsel keşif arayüzü sunmaz</td>
+                  <td>Veri mühendisliği, ileri istatistiksel modelleme</td>
+                </tr>
+                <tr>
+                  <td><strong>Power BI Desktop</strong></td>
+                  <td>Görsel ETL (M) + İlişkisel Modelleme + DAX + Etkileşimli Rapor tek dosyada (<code>.pbix</code>)</td>
+                  <td>Hücre bazlı manuel veri girişi aracı değildir; ham veri kaynağında düzenlenmez</td>
+                  <td>Tekrarlayan yönetim raporları, KPI takibi ve çok boyutlu satış analizi</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek: Perakende Satış Analizi Projesi</h2></div>
+          <p>Eğitim boyunca tek bir bütüncül iş senaryosu üzerinde çalışacağız. Türkiye’nin <strong>8 satış bölgesinde</strong> (Marmara, Ege, İç Anadolu, Akdeniz, Karadeniz, Doğu Anadolu, Güneydoğu Anadolu ve Kıbrıs), <strong>3 kanalda</strong> (Web, Mobil, Mağaza) ve <strong>5 kategoride</strong> (Elektronik, Ev ve Yaşam, Ofis, Spor, Kitap) faaliyet gösteren bir perakende şirketinin veri analistisiniz.</p>
+          <p>Genel Müdür ve Satış Direktörü her pazartesi sabahı şu sorulara güvenilir yanıt bekliyor:</p>
+          <ul>
+            <li>Toplam satışımız, brüt kârımız ve kâr marjımız nedir? İptal/iade siparişler ayrıldığında <strong>gerçekleşen net satış</strong> ne kadardır?</li>
+            <li>2024 ve 2025 ayları arasında büyüme trendi nasıl ilerliyor?</li>
+            <li>Hangi bölgeler ve hangi müşteri segmentleri (<em>Bireysel, Kurumsal, KOBİ</em>) en yüksek geliri üretiyor?</li>
+            <li>En çok satan ürünler hangileri; yüksek ciro yapan ürünler aynı zamanda en kârlı ürünler mi?</li>
+          </ul>
+          <div class="callout callout-tip">
+            <span class="callout-title">Gerçek Proje Gerçeği</span>
+            ERP ve e-ticaret sistemlerinden dışa aktarılan ham CSV dosyaları hiçbir zaman tertemiz gelmez. Bizim veri paketimizde de tıpkı gerçek şirketlerde olduğu gibi mükerrer müşteri kaydı (<code>C0006</code>), hatalı ürün fiyatı metni (<code>hatalı_fiyat</code>), geçersiz tarih (<code>31/31/2024</code>) ve karşılığı olmayan ürün/müşteri kodları (<code>P999</code>, <code>C9999</code>) bulunmaktadır. Bunları doğru katmanda temizleyerek güvenilir bir yönetim raporu inşa edeceğiz.
+          </div>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama</h2></div>
+          <p>Henüz veri yüklemeden önce Power BI Desktop çalışma ortamını doğru başlangıç ayarlarıyla hazırlayalım:</p>
+          <ol class="steps-list">
+            <li><strong>Power BI Desktop’ı açın:</strong> Başlangıç (Welcome) ekranı gelirse sağ üstten kapatın veya <em>Blank report (Boş rapor)</em> seçin.</li>
+            <li><strong>Sol Gezinme Çubuğunu (View Switcher) tanıyın:</strong> Ekranın en solunda sırasıyla <strong>Report view</strong> (grafik simgesi), <strong>Table view</strong> (tablo ızgarası), <strong>Model view</strong> (ilişki diyagramı) ve <strong>DAX query view</strong> (DAX simgesi) butonlarına tıklayarak boş hâllerini gözlemleyin.</li>
+            <li><strong>Sağ Panelleri inceleyin:</strong> Report view ekranında sağ tarafta <strong>Filters (Filtreler)</strong>, <strong>Visualizations (Görselleştirmeler)</strong> ve <strong>Data (Veri)</strong> panellerinin yerini doğrulayın.</li>
+            <li><strong>Üst Şeridi (Ribbon) keşfedin:</strong> <code>Home (Giriş)</code> sekmesinde <strong>Get data (Veri al)</strong> ve <strong>Transform data (Verileri dönüştür)</strong> butonlarını; <code>View (Görünüm)</code> sekmesinde <strong>Performance analyzer</strong> ve <strong>Bookmarks</strong> seçeneklerini görün.</li>
+            <li><strong>Kritik Başlangıç Ayarlarını Yapılandırın:</strong> <code>File &gt; Options and settings &gt; Options (Dosya &gt; Seçenekler ve ayarlar &gt; Seçenekler)</code> penceresini açın:
+              <ul>
+                <li><em>Current File &gt; Data Load (Geçerli Dosya &gt; Veri Yükleme)</em> bölümünde <strong>Auto date/time (Otomatik tarih/saat)</strong> kutucuğunun işaretini <strong>kaldırın</strong> (kendi <code>Calendar</code> tablomuzu kuracağımız için gizli tarih tabloları belleği şişirmemelidir).</li>
+                <li><em>Global &gt; Power Query Editor</em> bölümünde <strong>Display the Formula Bar (Formül Çubuğunu göster)</strong> seçeneğini <strong>işaretleyin</strong> (M dilini her adımda görmek için).</li>
+              </ul>
+            </li>
+            <li><strong>Projeyi Kaydedin:</strong> <code>File &gt; Save As</code> ile dosyayı çalışma klasörünüze <code>Perakende_Satis_Analizi.pbix</code> adıyla kaydedin.</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti</h2></div>
+          <p>Projemiz <code>data/raw/</code> klasöründe yer alan 6 temel CSV tablosuna dayanır. Temizlenmiş ve doğrulanmış referans kopyaları <code>data/clean/</code> klasöründedir.</p>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Dosya Adı</th>
+                  <th>Rolü (Modelde)</th>
+                  <th>Ham Satır</th>
+                  <th>Temiz Satır</th>
+                  <th>Temel Kolonlar</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>regions.csv</code></td>
+                  <td>Dimension (Boyut)</td>
+                  <td>8</td>
+                  <td>8</td>
+                  <td><code>RegionID</code>, <code>RegionName</code>, <code>Country</code></td>
+                </tr>
+                <tr>
+                  <td><code>products.csv</code></td>
+                  <td>Dimension (Boyut)</td>
+                  <td>26</td>
+                  <td>26</td>
+                  <td><code>ProductID</code>, <code>ProductName</code>, <code>Category</code>, <code>UnitPrice</code>, <code>UnitCost</code></td>
+                </tr>
+                <tr>
+                  <td><code>customers.csv</code></td>
+                  <td>Dimension (Boyut)</td>
+                  <td>501</td>
+                  <td>500</td>
+                  <td><code>CustomerID</code>, <code>CustomerName</code>, <code>City</code>, <code>RegionID</code>, <code>Segment</code>, <code>JoinDate</code>, <code>Email</code></td>
+                </tr>
+                <tr>
+                  <td><code>orders.csv</code></td>
+                  <td>OLTP Başlık (Merge edilecek)</td>
+                  <td>3.200</td>
+                  <td>3.198</td>
+                  <td><code>OrderID</code>, <code>CustomerID</code>, <code>OrderDate</code>, <code>RegionID</code>, <code>OrderStatus</code>, <code>SalesChannel</code></td>
+                </tr>
+                <tr>
+                  <td><code>order_details.csv</code></td>
+                  <td>Fact (Olgu çekirdeği)</td>
+                  <td>9.563</td>
+                  <td>9.554</td>
+                  <td><code>OrderDetailID</code>, <code>OrderID</code>, <code>ProductID</code>, <code>Quantity</code>, <code>UnitPrice</code>, <code>DiscountRate</code>, <code>LineTotal</code></td>
+                </tr>
+                <tr>
+                  <td><code>calendar.csv</code></td>
+                  <td>Dimension (Tarih Boyutu)</td>
+                  <td>731</td>
+                  <td>731</td>
+                  <td><code>Date</code> (2024-01-01 – 2025-12-31), <code>Year</code>, <code>QuarterName</code>, <code>MonthNumber</code>, <code>MonthName</code>, <code>YearMonth</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: VertiPaq, Import Modu ve .pbix Yapısı</h2></div>
+          <p>Power BI Desktop’ta CSV dosyalarını içe aktardığınızda varsayılan depolama modu <strong>Import (İçeri Aktar)</strong> modudur. Import modunda veriler bellekte <strong>VertiPaq (xVelocity)</strong> adlı sütun bazlı (columnar) analitik motorda tutulur:</p>
+          <ul>
+            <li><strong>Satır Bazlı vs. Sütun Bazlı Depolama:</strong> Geleneksel veritabanları veriyi satır satır saklar. VertiPaq ise her sütunu ayrı bir sıkıştırılmış vektör olarak saklar. Örneğin 9.554 satırlık <code>OrderStatus</code> sütununda yalnızca 4–5 benzersiz değer bulunduğu için sözlük kodlamasıyla (<em>Dictionary Encoding</em>) birkaç kilobayta sıkışır.</li>
+            <li><strong>Bellekte Hız:</strong> Bir görselde <em>“Toplam Satış”</em> istendiğinde VertiPaq tüm tabloyu değil yalnızca <code>LineTotal</code> (veya <code>Quantity</code>, <code>UnitPrice</code>, <code>DiscountRate</code>) sütunlarını tarar.</li>
+            <li><strong><code>.pbix</code> Dosyası Aslında Nedir?</strong> Bir <code>.pbix</code> dosyası, içinde sıkıştırılmış VertiPaq veri modelini (<code>DataModel</code>), Power Query M betiklerini (<code>DataMashup</code>) ve rapor sayfa düzenini (<code>Report/Layout</code>) barındıran özel bir ZIP arşividir.</li>
+            <li><strong>Power Query vs. DAX Sorumluluk Sınırı:</strong> Veri temizleme, kolon bölme/birleştirme ve şekillendirme <strong>Power Query (M)</strong> katmanında <em>yenileme anında</em> yapılır; dinamik toplama, kâr marjı yüzdesi ve dönem karşılaştırmaları ise <strong>DAX</strong> katmanında <em>sorgu anında</em> hesaplanır.</li>
+          </ul>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması: Varsayılan vs. Profesyonel Kurulum</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Öncesi (Varsayılan Ayarlarla Başlamak)</h4>
+              <ul>
+                <li><strong>Auto date/time: Açık</strong> → Her tarih sütunu (<code>JoinDate</code>, <code>OrderDate</code>) için arka planda gizli, belleği şişiren yerel tarih tabloları üretilir.</li>
+                <li><strong>Formula Bar: Kapalı</strong> → Power Query’de tıklanan adımların arka plandaki M kodu görünmez; hata ayıklama zorlaşır.</li>
+                <li>Ham veriler doğrudan <em>Load</em> edilir → Bozuk tipler ve mükerrer kayıtlar modele girer.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Sonrası (Önerilen Profesyonel Kurulum)</h4>
+              <ul>
+                <li><strong>Auto date/time: Kapalı</strong> → Tek ve kontrollü bir <code>DimCalendar</code> tablosu kullanılır; model küçük ve hızlı kalır.</li>
+                <li><strong>Formula Bar: Açık</strong> → Her adımın M karşılığı okunur, gerektiğinde doğrudan düzenlenir.</li>
+                <li>Her yeni kaynakta önce <strong>Transform Data</strong> seçilir → Model yalnızca temiz ve doğrulanmış veri alır.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>Power Query ile Table View’ı Karıştırmak:</strong> Kullanıcılar <em>Table view</em> ekranında Excel gibi hücre düzenlemeye çalışır. Power BI’da hücreye çift tıklayıp veri değiştirilmez; tüm veri temizliği <strong>Power Query Editor</strong> içinde kural tabanlı yapılır.</li>
+            <li><strong>Veri Alırken Doğrudan “Load” Butonuna Basmak:</strong> Ham CSV’yi incelemeden modele yüklemek, <code>hatalı_fiyat</code> veya <code>C0006</code> mükerrer kaydı gibi sorunların doğrudan modele ve görsellere taşınmasına yol açar.</li>
+            <li><strong>Auto Date/Time’ı Açık Bırakmak:</strong> 10 farklı tarih kolonu olan kurumsal projelerde dosya boyutunu gereksiz yere büyütür ve standart <code>Calendar</code> tablosuyla çakışan tarih hiyerarşileri üretir.</li>
+            <li><strong>Eski Terimlerle Güncel Arayüzü Karıştırmak:</strong> Eski eğitim videolarındaki <em>“Data view”</em> artık <strong>Table view</strong>; <em>“Dataset”</em> ise <strong>Semantic model</strong> olarak adlandırılmaktadır.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Belirti</th>
+                  <th>Nasıl Tespit Edilir?</th>
+                  <th>Düzeltme Adımı</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tarih sütunlarının yanında otomatik <em>Year/Quarter/Month/Day</em> hiyerarşisi çıkıyor</td>
+                  <td>Sağdaki <strong>Data</strong> panelinde <code>OrderDate</code> veya <code>JoinDate</code> yanında takvim+hiyerarşi simgesi görünür.</td>
+                  <td><code>File &gt; Options &gt; Current File &gt; Data Load</code> yolundan <strong>Auto date/time</strong> kapatılır.</td>
+                </tr>
+                <tr>
+                  <td>Power Query’de M formülleri görünmüyor</td>
+                  <td>Power Query Editor üstünde formül satırı yoktur.</td>
+                  <td>Power Query içinde <code>View &gt; Formula Bar</code> kutucuğu işaretlenir.</td>
+                </tr>
+                <tr>
+                  <td>Yanlışlıkla temizlemeden <em>Load</em> edilmiş tablo var</td>
+                  <td>Table view’da <code>Column1, Column2</code> başlıkları veya bozuk metinler görülür.</td>
+                  <td>Tabloyu silmeye gerek yoktur; <code>Home &gt; Transform data</code> ile Power Query açılıp temizlik adımları eklenir ve <code>Close &amp; Apply</code> yapılır.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 1.1 – Çalışma Ortamı Kurulumu ve Mimari Sınıflandırma</span>
+            <p>1. Power BI Desktop’ta boş bir rapor açın, <strong>Auto date/time</strong> ayarını kapatın, Power Query <strong>Formula Bar</strong>’ı etkinleştirin ve dosyayı <code>Perakende_Satis_Analizi.pbix</code> olarak kaydedin.</p>
+            <p>2. Aşağıdaki 4 iş ihtiyacının Power BI Desktop’ın hangi katmanında/görünümünde yapılacağını belirleyin:</p>
+            <ul>
+              <li><strong>A)</strong> <code>products.csv</code> içindeki <code>' elektronik '</code> metnindeki boşlukları silmek</li>
+              <li><strong>B)</strong> <code>DimProducts</code> ile <code>FactSales</code> arasında <code>1:*</code> ilişki kurmak</li>
+              <li><strong>C)</strong> Dinamik <em>Kâr Marjı %</em> formülünü yazmak ve <code>EVALUATE</code> ile test etmek</li>
+              <li><strong>D)</strong> Bölgesel satış çubuk grafiği ve yıl dilimleyicisi yerleştirmek</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster (Adım Adım Doğrulama)</summary>
+            <div class="accordion-body">
+              <ol>
+                <li><strong>A → Power Query Editor:</strong> Veri temizleme ve metin standartlaştırma (Trim + Capitalize) her zaman yükleme öncesinde ETL katmanında yapılır.</li>
+                <li><strong>B → Model view:</strong> Tablolar arası ilişkiler, Cardinality ve Cross-filter yönleri Model view’da yapılandırılır.</li>
+                <li><strong>C → Semantic Model (DAX Measure) + DAX query view:</strong> Oran/yüzde hesapları (<code>DIVIDE</code>) her zaman DAX Measure olarak yazılır; toplu kontrol ve hata ayıklama için <strong>DAX query view</strong> içinde <code>EVALUATE</code> sorgusu çalıştırılır.</li>
+                <li><strong>D → Report view:</strong> Görselleştirme, dilimleyiciler (<em>Slicer</em>) ve sayfa tasarımı Report view tuvalinde yapılır.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Power Query Editor, veriler modele yüklenmeden önce Extract-Transform-Load (ETL) temizlik ve dönüşümlerinin yapıldığı ayrı bir penceredir.">
+            <div class="quiz-q">1. Ham CSV dosyasındaki boşlukları temizlemek ve hatalı veri tiplerini düzeltmek için hangi bileşen kullanılır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Report view</button>
+              <button class="quiz-opt" type="button">B) Model view</button>
+              <button class="quiz-opt" type="button">C) Power Query Editor</button>
+              <button class="quiz-opt" type="button">D) Table view içinde hücreye çift tıklayarak</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="VertiPaq sütun bazlı (columnar) depolama ve sıkıştırma kullanır; bu sayede milyonlarca satır bellekte çok küçük yer kaplar ve yalnızca sorgulanan sütunlar taranır.">
+            <div class="quiz-q">2. Power BI Desktop’ın Import modunda milyonlarca satırı saniyenin altında özetleyebilmesinin temel teknik nedeni nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Verileri her tıklamada ham CSV dosyasından yeniden okuması</button>
+              <button class="quiz-opt" type="button">B) VertiPaq bellek içi sütun bazlı (columnar) sıkıştırma motorunu kullanması</button>
+              <button class="quiz-opt" type="button">C) Sadece en fazla 100.000 satır saklaması</button>
+              <button class="quiz-opt" type="button">D) Excel VLOOKUP motorunu çalıştırması</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="Özel bir Calendar (Tarih) tablosu kuracağımız projelerde Auto date/time kapatılmazsa her tarih kolonu için arka planda gizli tablolar oluşur ve model gereksiz büyür.">
+            <div class="quiz-q">3. Yeni bir Power BI Desktop projesine başlarken “Auto date/time” ayarını kapatmamızın temel nedeni nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Gizli otomatik tarih tablolarının belleği şişirmesini önlemek ve tek bir standart Calendar tablosu kullanmak</button>
+              <button class="quiz-opt" type="button">B) Power BI’ın tarih sütunlarını tamamen yasaklaması</button>
+              <button class="quiz-opt" type="button">C) CSV dosyalarının tarih içermemesi</button>
+              <button class="quiz-opt" type="button">D) Sadece görsel renklerini hızlandırmak</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="3" data-explanation="Güncel Power BI Desktop sol menüsünde Report view, Table view (eski Data view), Model view ve DAX query view olmak üzere 4 ana görünüm bulunur.">
+            <div class="quiz-q">4. Güncel Power BI Desktop’ta eski “Data view” görünümünün yeni adı ve DAX sorguları çalıştırılabilen görünüm hangisidir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Sheet view ve Formula view</button>
+              <button class="quiz-opt" type="button">B) Grid view ve SQL view</button>
+              <button class="quiz-opt" type="button">C) Dataset view ve M view</button>
+              <button class="quiz-opt" type="button">D) Table view ve DAX query view</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. BİR SONRAKİ MODÜLE GEÇİŞ VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p>Power BI Desktop’ın çalışma katmanlarını ve proje hedeflerini artık net biçimde biliyorsunuz. <strong>Modül 2</strong>’de ilk kez gerçek CSV dosyalarımızı (<code>regions.csv</code>, <code>products.csv</code>, <code>customers.csv</code>, <code>orders.csv</code>, <code>order_details.csv</code>) Power Query Editor’e alacak; UTF-8 kodlama, ayırıcı (Delimiter), bölgesel ayarlar (Locale) ve M dilinin temelleriyle tanışacağız.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/fundamentals/desktop-getting-started" target="_blank" rel="noopener noreferrer">Microsoft Learn – Get started with Power BI Desktop</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-table-view" target="_blank" rel="noopener noreferrer">Microsoft Learn – Table view in Power BI Desktop</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-model-view" target="_blank" rel="noopener noreferrer">Microsoft Learn – Work with Modeling view in Power BI Desktop</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/transform-model/dax-query-view" target="_blank" rel="noopener noreferrer">Microsoft Learn – DAX query view in Power BI Desktop</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="../index.html">← Ana Sayfa</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-02-veri-kaynaklari-ve-power-query.html">Modül 1’i Tamamla ve Modül 2’ye Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

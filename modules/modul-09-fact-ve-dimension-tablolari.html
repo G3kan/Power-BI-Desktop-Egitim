@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modül 9: Fact ve Dimension Tabloları | Power BI Desktop Eğitimi</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+  <script src="../assets/js/modules-data.js" defer></script>
+  <script src="../assets/js/app.js" defer></script>
+</head>
+<body data-module-id="9">
+  <a class="skip-link" href="#mainContent">Ana içeriğe atla</a>
+  <header id="appTopbar" class="topbar"></header>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main id="mainContent" class="main-content">
+      <div class="content-container">
+
+        <section class="module-hero">
+          <div class="hero-meta">
+            <span class="badge badge-brand">Bölüm 2 • Veri Modelleme &amp; Star Schema</span>
+            <span class="badge badge-info">Modül 09 / 19</span>
+            <span class="badge">⏱ Tahmini Süre: 45 dk</span>
+            <span class="badge badge-ok">Ön Koşul: Modül 8</span>
+          </div>
+          <h1>Modül 9: Fact ve Dimension Tabloları</h1>
+          <p class="hero-lead">Olgu (Fact) ve Boyut (Dimension) tablolarının anatomisini, <strong>Granularity (Taneciklik)</strong> kuralını, Additive / Semi-Additive / Non-Additive metrikleri, Degenerate Dimension, Hiyerarşi tasarımını ve başlık-detay çift sayım tuzağını öğrenin.</p>
+          <div class="hero-actions">
+            <button id="completeToggleBtn" class="btn btn-primary" type="button">✓ Modülü Tamamlandı İşaretle</button>
+            <a class="btn" href="#alistirma">Uygulama Alıştırmasına Git</a>
+          </div>
+        </section>
+
+        <nav class="toc-card" aria-label="Sayfa içi içindekiler">
+          <p class="toc-title">Bu Modüldeki Bölümler</p>
+          <ul id="inPageToc" class="toc-list"></ul>
+        </nav>
+
+        <!-- 1. ÖĞRENME HEDEFLERİ -->
+        <section id="hedefler" class="lesson-section">
+          <div class="section-header"><span class="section-num">01</span><h2>Öğrenme Hedefleri</h2></div>
+          <ul>
+            <li>Bir sütunun <strong>Fact Table (Olgu)</strong> mu yoksa <strong>Dimension Table (Boyut)</strong> tablosuna mı ait olduğunu hatasız belirleyebileceksiniz.</li>
+            <li><strong>Granularity (Tane Düzeyi)</strong> kavramını tanımlayabilecek ve farklı granülaritedeki bir tutarı (ör. sipariş bazlı kargo ücreti) satır düzeyine kopyalamanın neden ~3 kat <strong>çift sayım</strong> yarattığını kanıtlayabileceksiniz.</li>
+            <li><strong>Additive</strong>, <strong>Semi-Additive</strong> ve <strong>Non-Additive</strong> sayısal alanları ayırt edebileceksiniz.</li>
+            <li><strong>Degenerate Dimension</strong> (<code>OrderID</code>), <strong>Natural Key vs. Surrogate Key</strong> ve <strong>Model Hierarchies</strong> (<code>Category &gt; ProductName</code>, <code>Country &gt; RegionName</code>) kavramlarını projemize uygulayabileceksiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 2. KONUYA GİRİŞ VE KAVRAMSAL AÇIKLAMA -->
+        <section id="giris" class="lesson-section">
+          <div class="section-header"><span class="section-num">02</span><h2>Konuya Giriş ve Kavramsal Açıklama</h2></div>
+          <p>Ralph Kimball’ın boyutsal modelleme (<em>Dimensional Modeling</em>) yaklaşımında analitik dünyadaki her tablo iki rolden birini üstlenir:</p>
+
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Özellik</th><th>Fact Table (Olgu Tablosu)</th><th>Dimension Table (Boyut Tablosu)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Ne Tutar?</strong></td><td>İş olayları ve ölçümler (satışlar, sipariş satırları, iadeler, hedefler)</td><td>İş varlıkları ve tanımlayıcı nitelikler (Müşteri, Ürün, Bölge, Tarih)</td></tr>
+                <tr><td><strong>Şekli</strong></td><td><strong>Uzun ve Dar</strong> (çok satır, az sütun: FK’ler + sayısal metrikler)</td><td><strong>Kısa ve Geniş</strong> (az satır, bol filtre/gruplama metin sütunu)</td></tr>
+                <tr><td><strong>Rapor Görevi</strong></td><td><strong>Özetleme / Hesaplama</strong> (<code>SUM</code>, <code>SUMX</code>, <code>DISTINCTCOUNT</code>)</td><td><strong>Filtreleme ve Gruplama</strong> (Slicer, eksen, satır/sütun başlıkları)</td></tr>
+                <tr><td><strong>İlişki Tarafı</strong></td><td>Many (<code>*</code>) tarafı</td><td>One (<code>1</code>) tarafı</td></tr>
+                <tr><td><strong>Projemizdeki Örnekler</strong></td><td><code>FactSales</code> (9.554 satır)</td><td><code>DimCustomers</code> (500), <code>DimProducts</code> (26), <code>DimRegions</code> (8), <code>DimCalendar</code> (731)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details class="accordion">
+            <summary>Kavram Kartı: Granularity (Taneciklik) ve Degenerate Dimension</summary>
+            <div class="accordion-body">
+              <ul>
+                <li><strong>Granularity (Tane Düzeyi):</strong> Bir Fact tablosundaki <strong>tek bir satırın gerçek hayatta tam olarak neyi temsil ettiğidir</strong>. Bizim <code>FactSales</code> tablomuzun granülaritesi: <em>“Bir siparişteki tek bir ürün satırı (<code>OrderDetailID</code>)”</em>.</li>
+                <li><strong>Degenerate Dimension (Yozlaşmış/Gömülü Boyut):</strong> Kendi ayrı boyut tablosuna ihtiyaç duymadan doğrudan Fact tablosunda tutulan işlem kimliğidir. <code>FactSales[OrderID]</code> en klasik örnektir: sipariş başlık niteliklerini zaten <code>FactSales</code>’e aldık; <code>OrderID</code> burada kalarak <code>DISTINCTCOUNT(FactSales[OrderID]) = 3.198</code> sipariş sayımını sağlar!</li>
+                <li><strong>Natural Key vs. Surrogate Key:</strong> Kaynak sistemden gelen iş kodları (<code>C0001, P001, R01</code>) <em>Natural Key (Doğal Anahtar)</em>’dır. Büyük veri ambarlarında birden fazla ERP sistemi birleştirilirken çakışmayı önlemek ve VertiPaq’ta tamsayı hızından yararlanmak için yapay artan tam sayı anahtarlar (<code>1, 2, 3...</code>) üretilir; bunlara <em>Surrogate Key (Vekil Anahtar)</em> denir.</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. NEDEN BU ÖZELLİĞE İHTİYAÇ DUYULUR? -->
+        <section id="neden" class="lesson-section">
+          <div class="section-header"><span class="section-num">03</span><h2>Neden Granularity ve Toplanabilirlik (Additivity) Kuralları Hayatidir?</h2></div>
+          <p>Bir Fact tablosundaki her sayısal sütun <code>SUM()</code> ile toplanamaz! Sayısal alanları üç gruba ayırırız:</p>
+          <ul>
+            <li><strong>Additive (Tam Toplanabilir):</strong> Tüm boyutlar (Tarih, Bölge, Ürün, Müşteri) boyunca güvenle toplanabilir. Örnek: <code>FactSales[LineTotal]</code>, <code>FactSales[Quantity]</code>.</li>
+            <li><strong>Semi-Additive (Yarı Toplanabilir):</strong> Ürün veya Bölge boyunca toplanabilir ama <strong>Tarih boyunca toplanamaz!</strong> Örnek: Depo stok adedi veya banka hesap bakiyesi (Ocak sonu + Şubat sonu stoğunu toplamak anlamsızdır; <em>son gün</em> alınır).</li>
+            <li><strong>Non-Additive (Toplanamaz):</strong> Hiçbir boyut boyunca doğrudan toplanamaz! Örnek: <code>FactSales[UnitPrice]</code>, <code>FactSales[DiscountRate]</code>, <em>Kâr Marjı %</em>. 10 satırda %10 indirim varsa toplam indirim oranı %100 değildir!</li>
+          </ul>
+        </section>
+
+        <!-- 4. GERÇEK HAYATTAN ÖRNEK -->
+        <section id="gercek-hayat" class="lesson-section">
+          <div class="section-header"><span class="section-num">04</span><h2>Gerçek Hayattan Örnek: Başlık-Detay (Header-Detail) Çift Sayım Tuzağı</h2></div>
+          <p>Diyelim ki gelecek ay <code>orders.csv</code> tablosuna sipariş başına sabit <strong>50 TL</strong> tutarında bir <code>ShippingCost (Kargo Ücreti)</code> kolonu eklendi. Bir analist bunu doğrudan <code>orders → order_details</code> Merge adımında <code>FactSales</code>’e kopyaladı. Ne olur?</p>
+          <p>Projemizde <strong>3.198 sipariş</strong> ve <strong>9.554 sipariş satırı</strong> vardır — yani sipariş başına ortalama <strong><code>2,99</code> ürün satırı</strong> düşer! 50 TL’lik kargo ücreti her sipariş satırına tekrarlandığı için:</p>
+
+          <div class="callout callout-danger">
+            <span class="callout-title">Çift Sayım (Double Counting) Kanıtı</span>
+            <ul>
+              <li><strong>Gerçek Toplam Kargo Maliyeti:</strong> <code>3.198 sipariş × 50 TL = 159.900 TL</code></li>
+              <li><strong><code>FactSales</code> Üzerinden Hatalı <code>SUM(ShippingCost)</code>:</strong> <code>9.554 satır × 50 TL = 477.700 TL</code> (<strong>2,99 kat — ₺317.800 şişmiş hatalı rapor!</strong>)</li>
+              <li><strong>Doğru Çözüm:</strong> Farklı granülaritedeki tutarlar (Sipariş düzeyi vs. Satır düzeyi) ya <strong>ayrı bir Fact tablosunda</strong> (<code>FactOrderShipping</code>) tutulur ya da Power Query’de satırlara oranlanarak (<em>allocation</em> — ör. satır ciro payına göre dağıtılarak) satır granülaritesine indirgenir!</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 5. ADIM ADIM UYGULAMA -->
+        <section id="uygulama" class="lesson-section">
+          <div class="section-header"><span class="section-num">05</span><h2>Power BI Desktop Üzerinde Adım Adım Uygulama: Boyut Hiyerarşileri ve Non-Additive Koruma</h2></div>
+          <ol class="steps-list">
+            <li><strong>Ürün Hiyerarşisi Oluşturun (<code>DimProducts</code>):</strong> Model view’da <code>DimProducts</code> tablosunda <code>Category</code> sütununa sağ tıklayın → <strong>Create hierarchy (Hiyerarşi oluştur)</strong> → adını <code>Ürün Hiyerarşisi</code> yapın. Ardından <code>ProductName</code> sütununa sağ tıklayın → <strong>Add to hierarchy &gt; Ürün Hiyerarşisi</strong>. (Modül 15’te Drill Down için hazır!)</li>
+            <li><strong>Tarih Hiyerarşisi Oluşturun (<code>DimCalendar</code>):</strong> <code>Year</code> sütunundan <code>Takvim Hiyerarşisi</code> oluşturun ve sırasıyla <code>QuarterName</code>, <code>MonthName</code>, <code>Date</code> alanlarını ekleyin.</li>
+            <li><strong>Coğrafya Hiyerarşisi Oluşturun (<code>DimRegions</code>):</strong> <code>Country &gt; RegionName</code> hiyerarşisini <code>Bölge Hiyerarşisi</code> adıyla tanımlayın.</li>
+            <li><strong>Non-Additive Alanların Varsayılan Özetlemesini Düzeltin:</strong> Model view’da <code>FactSales[UnitPrice]</code>, <code>FactSales[DiscountRate]</code>, <code>DimProducts[UnitPrice]</code> ve <code>DimProducts[UnitCost]</code> sütunlarını seçin → <em>Summarize by = None (Don't summarize)</em> yapın (böylece hiç kimse yanlışlıkla birim fiyatları veya indirim oranlarını toplayamaz!).</li>
+            <li><strong>Tablo ve Sütun Açıklamalarını (Description) Ekleyin:</strong> <code>FactSales</code> tablosunun <em>Properties &gt; Description</em> alanına <code>“Granülarite: Sipariş ürün satırı (OrderDetailID). 9.554 temiz satır.”</code> yazın (Data panelinde üzerine gelindiğinde ipucu olarak görünür).</li>
+          </ol>
+        </section>
+
+        <!-- 6. KULLANILACAK ÖRNEK VERİ SETİ -->
+        <section id="veri-seti" class="lesson-section">
+          <div class="section-header"><span class="section-num">06</span><h2>Kullanılacak Örnek Veri Seti: Sütun Bazlı Rol ve Toplanabilirlik Haritası</h2></div>
+          <div class="table-wrap" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr><th>Tablo &amp; Sütun</th><th>Mimari Rol</th><th>Toplanabilirlik</th><th>Summarize By Ayarı</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>FactSales[LineTotal]</code></td><td>Olgu Metriği</td><td class="cell-fixed">Additive</td><td>DAX Measure (<code>SUM</code>)</td></tr>
+                <tr><td><code>FactSales[Quantity]</code></td><td>Olgu Metriği</td><td class="cell-fixed">Additive</td><td>DAX Measure (<code>SUM</code>)</td></tr>
+                <tr><td><code>FactSales[UnitPrice]</code></td><td>İşlem Fiyatı</td><td class="cell-error">Non-Additive</td><td>None (<code>SUMX</code>/<code>AVERAGE</code> içinde kullanılır)</td></tr>
+                <tr><td><code>FactSales[DiscountRate]</code></td><td>İndirim Oranı</td><td class="cell-error">Non-Additive</td><td>None (Ağırlıklı oran DAX ile)</td></tr>
+                <tr><td><code>FactSales[OrderID]</code></td><td>Degenerate Dimension</td><td>Sayılabilir (<code>DISTINCTCOUNT</code>)</td><td>None</td></tr>
+                <tr><td><code>DimProducts[UnitCost]</code></td><td>Boyut Maliyet Niteliği</td><td class="cell-error">Non-Additive</td><td>None (<code>SUMX + RELATED</code> ile Maliyet)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. İŞLEMLERİN TEKNİK AÇIKLAMASI -->
+        <section id="teknik" class="lesson-section">
+          <div class="section-header"><span class="section-num">07</span><h2>İşlemlerin Teknik Açıklaması: Model Hiyerarşileri ve Bellek Optimizasyonu</h2></div>
+          <p>Power BI Desktop’ta tanımladığınız <strong>Hierarchies (Hiyerarşiler)</strong> ekstra RAM tüketmez; mevcut sütunlar üzerinde sanal bir gezinme (<em>Drill Down</em>) katmanı oluşturur. Ayrıca <code>FactSales</code>’in mümkün olduğunca dar tutulması (metin açıklamaların <code>Dim*</code> tablolarında kalması) VertiPaq bellek mimarisinde <strong>RLE (Run-Length Encoding)</strong> sıkıştırma verimliliğini en üst düzeye çıkarır.</p>
+          <p><strong>İleri Not:</strong> <code>FactSales[OrderDetailID]</code> sütunu 9.554 satırda 9.554 benzersiz değere (%100 kardinalite) sahiptir. Raporlamada tekil satır ID’sine ihtiyaç yoksa performans optimizasyonunda (Modül 18) bu yüksek kardinaliteli teknik anahtarı Power Query’de kaldırmak dosya boyutunu ciddi oranda küçültür!</p>
+        </section>
+
+        <!-- 8. ÖNCESİ VE SONRASI KARŞILAŞTIRMASI -->
+        <section id="karsilastirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">08</span><h2>Öncesi ve Sonrası Karşılaştırması</h2></div>
+          <div class="compare-grid">
+            <div class="compare-panel before">
+              <h4>❌ Öncesi (Korumasız Olgu &amp; Boyut)</h4>
+              <ul>
+                <li><code>DiscountRate</code> ve <code>UnitPrice</code> yanında <code>Σ</code> var → Grafiğe atıldığında %10 + %10 = %200 gibi anlamsız toplamlar!</li>
+                <li>Hiyerarşi yok → Her grafikte <code>Category</code> ve <code>ProductName</code> elle tek tek ekleniyor.</li>
+                <li>Sipariş düzeyi metrikler satır düzeyine kopyalanırsa 2,99 kat şişiyor.</li>
+              </ul>
+            </div>
+            <div class="compare-panel after">
+              <h4>✅ Sonrası (Sertleştirilmiş Star Schema)</h4>
+              <ul>
+                <li>Non-Additive alanlarda <code>Summarize by = None</code> → Hatalı otomatik toplama imkânsız.</li>
+                <li><code>Ürün Hiyerarşisi</code>, <code>Takvim Hiyerarşisi</code>, <code>Bölge Hiyerarşisi</code> tek tıkla Drill Down’a hazır.</li>
+                <li>Granülarite belgelenmiş → DAX geliştirme (Bölüm 3) için tertemiz temel!</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SIK YAPILAN HATALAR -->
+        <section id="hatalar" class="lesson-section">
+          <div class="section-header"><span class="section-num">09</span><h2>Sık Yapılan Hatalar</h2></div>
+          <ol>
+            <li><strong>İki Farklı Granülariteyi Tek Fact Tablosunda Karıştırmak:</strong> Aylık/çeyreklik bölge hedefini (<code>RegionalTargets</code>) günlük sipariş satırlarına (<code>FactSales</code>) Merge etmek hedef tutarını yüzlerce kez tekrarlar! Farklı granülaritedeki olaylar daima ayrı Fact tabloları olmalıdır.</li>
+            <li><strong><code>UnitCost</code>’u Fact Tablosunda Toplamak:</strong> Bir ürün 100 kez satıldığında <code>SUM(DimProducts[UnitCost])</code> değil, <code>SUMX(FactSales, FactSales[Quantity] * RELATED(DimProducts[UnitCost]))</code> hesaplanmalıdır.</li>
+            <li><strong><code>OrderID</code>’yi Ayrı 3.198 Satırlık Bir Boyut Tablosu Olarak Bırakmak:</strong> Başka hiçbir niteliği kalmadıysa <code>OrderID</code>’yi <code>FactSales</code> içinde <em>Degenerate Dimension</em> olarak tutmak gereksiz bir tabloyu ve ilişkiyi ortadan kaldırır.</li>
+          </ol>
+        </section>
+
+        <!-- 10. HATALARIN TESPİTİ VE DÜZELTİLMESİ -->
+        <section id="tespit-duzeltme" class="lesson-section">
+          <div class="section-header"><span class="section-num">10</span><h2>Hataların Nasıl Tespit Edileceği ve Düzeltileceği</h2></div>
+          <ul>
+            <li><strong>Çift Sayım Şüphesi Testi:</strong> Bir metriğin toplamı beklediğinizin 2–3 katı çıkıyorsa hemen <code>COUNTROWS(FactSales) / DISTINCTCOUNT(FactSales[OrderID])</code> oranına bakın (bizde <code>9.554 / 3.198 = 2,99</code>). Çarpan buna yakınsa kesinlikle başlık düzeyindeki bir sayı satır düzeyine kopyalanmıştır → İlgili metriği ayrı Fact tablosuna ayırın veya satırlara dağıtın.</li>
+            <li><strong>Non-Additive Toplama Tespiti:</strong> Bir kartta <em>Ortalama İndirim</em> yerine <code>%72.450</code> gibi absürt bir sayı görüyorsanız <code>DiscountRate</code> toplanmıştır → <code>Summarize by = None</code> yapın ve ağırlıklı DAX Measure yazın.</li>
+          </ul>
+        </section>
+
+        <!-- 11. UYGULAMA ALIŞTIRMASI -->
+        <section id="alistirma" class="lesson-section">
+          <div class="section-header"><span class="section-num">11</span><h2>Uygulama Alıştırması</h2></div>
+          <div class="callout">
+            <span class="callout-title">Görev 9.1 – Granülarite ve Tablo Tasarımı Karar Senaryosu</span>
+            <p>Şirket yönetiminden iki yeni veri talebi geldi:</p>
+            <ol>
+              <li><strong>Talep A:</strong> Modül 4’te Unpivot ettiğimiz 64 satırlık çeyreklik bölge hedefleri (<code>RegionalTargets: RegionID, Year, Quarter, TargetTRY</code>) modele eklenecek. Bunu <code>FactSales</code>’e Merge mü etmelisiniz, yoksa ayrı bir Fact tablosu (<code>FactTargets</code>) mu kurmalısınız? Neden?</li>
+              <li><strong>Talep B:</strong> Her ürünün tedarikçi adı ve garanti süresi bilgisi geldi. Bu iki sütun hangi tabloya eklenmelidir?</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- 12. ALIŞTIRMANIN ÇÖZÜMÜ -->
+        <section id="cozum" class="lesson-section">
+          <div class="section-header"><span class="section-num">12</span><h2>Alıştırmanın Çözümü</h2></div>
+          <details class="accordion">
+            <summary>Çözümü Göster</summary>
+            <div class="accordion-body">
+              <ol>
+                <li><strong>Talep A → Kesinlikle ayrı bir <code>FactTargets</code> tablosu:</strong> Çünkü <code>FactSales</code> granülaritesi <em>Gün × Sipariş Satırı</em> (9.554 satır), <code>FactTargets</code> granülaritesi ise <em>Çeyrek × Bölge</em> (64 satır)’dir. Merge edilirse her çeyrek hedefi yüzlerce satış satırına kopyalanıp devasa çift sayım yaratır! <code>FactTargets</code>, ortak <code>DimRegions[RegionID]</code> boyutuna <code>1:*</code> ile bağlanır (tarih için de çeyrek köprü tablosu veya çeyrek ilk günüyle <code>DimCalendar[Date]</code>’e bağlanır).</li>
+                <li><strong>Talep B → <code>DimProducts</code> (Boyut Tablosu):</strong> Tedarikçi adı ve garanti süresi ürünü tanımlayan (filtreleme/gruplama) nitelikleridir; doğrudan <code>DimProducts</code>’a eklenir.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- 13. ÖĞRENME KONTROL SORULARI -->
+        <section id="kontrol-sorulari" class="lesson-section">
+          <div class="section-header"><span class="section-num">13</span><h2>Öğrenme Kontrol Soruları</h2></div>
+
+          <div class="quiz-item" data-correct="1" data-explanation="FactSales'te her satır bir siparişteki tek bir ürün kalemini (OrderDetailID) temsil eder. 3.198 siparişte toplam 9.554 satır vardır.">
+            <div class="quiz-q">1. Projemizdeki <code>FactSales</code> tablosunun granülaritesi (tane düzeyi) nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) 1 satır = 1 Müşteri</button>
+              <button class="quiz-opt" type="button">B) 1 satır = 1 Sipariş Ürün Satırı (<code>OrderDetailID</code>)</button>
+              <button class="quiz-opt" type="button">C) 1 satır = 1 Bölgenin Aylık Toplamı</button>
+              <button class="quiz-opt" type="button">D) 1 satır = 1 Sipariş Başlığı (<code>OrderID</code>)</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="2" data-explanation="Oranlar (DiscountRate, Kâr Marjı %) ve birim fiyatlar (UnitPrice) hiçbir boyut boyunca doğrudan toplanamaz; Non-Additive metriklerdir.">
+            <div class="quiz-q">2. Aşağıdakilerden hangisi <strong>Non-Additive (Toplanamaz)</strong> bir sayısal alandır?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) <code>FactSales[LineTotal]</code></button>
+              <button class="quiz-opt" type="button">B) <code>FactSales[Quantity]</code></button>
+              <button class="quiz-opt" type="button">C) <code>FactSales[DiscountRate]</code></button>
+              <button class="quiz-opt" type="button">D) Satır bazlı Brüt Tutar</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-item" data-correct="0" data-explanation="OrderID kendi ayrı boyut tablosuna gerek duymadan FactSales içinde tutulan bir işlem kimliğidir; bu yapıya Degenerate Dimension denir.">
+            <div class="quiz-q">3. <code>FactSales</code> içinde sipariş sayısını saymak için tuttuğumuz <code>OrderID</code> sütununun boyutsal modellemedeki teknik adı nedir?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" type="button">A) Degenerate Dimension</button>
+              <button class="quiz-opt" type="button">B) Semi-Additive Measure</button>
+              <button class="quiz-opt" type="button">C) Snowflake Bridge</button>
+              <button class="quiz-opt" type="button">D) Query Folding Key</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </section>
+
+        <!-- 14. SONRAKİ MODÜL VE KAYNAKLAR -->
+        <section id="sonraki-modul" class="lesson-section">
+          <div class="section-header"><span class="section-num">14</span><h2>Bir Sonraki Modüle Geçiş ve Resmi Kaynaklar</h2></div>
+          <p><strong>Bölüm 2 (Veri Modelleme &amp; Star Schema)</strong> tamamlandı! Artık temiz, tek yönlü, belirsizlikten arınmış, hiyerarşileri ve özetleme kuralları yapılandırılmış kusursuz bir Star Schema’mız var. <strong>Modül 10</strong> ile <strong>DAX (Data Analysis Expressions)</strong> dünyasına adım atıyor; Explicit Measure’lar, Calculated Column farkı ve temel DAX fonksiyonlarıyla tüm iş KPI’larımızı kodluyoruz.</p>
+
+          <h3>Resmi Microsoft Learn Kaynakları</h3>
+          <ul class="refs-list">
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/star-schema#fact-tables" target="_blank" rel="noopener noreferrer">Microsoft Learn – Star Schema: Fact and Dimension tables</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-hierarchies" target="_blank" rel="noopener noreferrer">Microsoft Learn – Create and manage hierarchies in Power BI Desktop</a></li>
+            <li><a href="https://learn.microsoft.com/en-us/power-bi/guidance/star-schema#degenerate-dimensions" target="_blank" rel="noopener noreferrer">Microsoft Learn – Degenerate dimensions in Power BI</a></li>
+          </ul>
+
+          <div class="module-footer-nav">
+            <a class="btn" href="modul-08-tablolar-arasi-iliskiler-ve-cardinality.html">← Modül 8: İlişkiler ve Cardinality</a>
+            <a id="completeAndNextBtn" class="btn btn-primary" href="modul-10-dax-temelleri-ve-measure.html">Modül 9’u Tamamla ve Modül 10’a Geç →</a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>
